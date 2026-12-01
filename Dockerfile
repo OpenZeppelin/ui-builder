@@ -1,5 +1,5 @@
 # Build stage
-FROM node:22-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e AS builder
+FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS builder
 
 WORKDIR /builder
 
@@ -37,8 +37,8 @@ RUN apt-get update && apt-get install -y python-is-python3 build-essential && rm
 # Clear any potential corrupted Node.js cache that might cause gyp issues
 RUN rm -rf /root/.cache/node-gyp /root/.npm /root/.node-gyp || true
 
-# Install pnpm
-RUN npm install -g pnpm
+# Install pnpm through corepack, at the version pinned by "packageManager" in package.json
+RUN corepack enable pnpm
 
 # Copy all source code first, which is necessary for pnpm workspaces
 COPY . .
@@ -77,15 +77,17 @@ RUN --mount=type=secret,id=etherscan_api_key \
         pnpm build'
 
 # Runtime stage - using a slim image for a smaller footprint
-FROM node:22-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e AS runner
+FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS runner
 
 # Set NODE_ENV to production for the final runtime image
 ENV NODE_ENV=production
 
 WORKDIR /builder
 
-# Install 'serve' to run the static application
-RUN npm install -g serve
+# Install 'serve' to run the static application, then remove npm itself:
+# the runtime only needs node and serve, and npm's bundled dependencies
+# are what the image scanner flags.
+RUN npm install -g serve && npm cache clean --force && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Copy the built application from the builder stage
 COPY --from=builder /builder/apps/builder/dist ./dist

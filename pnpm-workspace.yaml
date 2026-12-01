@@ -22,7 +22,7 @@ overrides:
   # dist/*.js -- and 2.2.0 still exports that type, so crossing the major here is
   # type-only. Reached via @coinbase/wallet-sdk from @wagmi/connectors.
   '@metamask/eth-json-rpc-provider': ^2.2.0
-  vite: 7.3.2
+  vite: 7.3.7
   use-sync-external-store: ^1.2.0
   valtio: ^1.13.2
   '@paulmillr/qr': 'npm:qr@^0.5.0'
@@ -47,20 +47,56 @@ overrides:
   '@openzeppelin/ui-renderer': 3.4.2
   react-hook-form: 7.79.0
   # Security overrides — see PR adding these for full advisory list
-  'axios@<1.16.0': ^1.16.0
-  'hono@<4.12.21': ^4.12.21
-  'protobufjs@<7.5.8': ^7.5.8
+  'axios@<1.20.0': ^1.20.0
+  'hono@<4.13.16': ^4.13.16
+  'protobufjs@<7.6.5': ^7.6.5
   '@protobufjs/utf8@<1.1.1': ^1.1.1
   'tmp@<0.2.6': ^0.2.6
   'lodash@<4.18.0': ^4.18.0
   'minimatch@<3.1.3': ^3.1.3
   'minimatch@>=9.0.0 <9.0.7': ^9.0.7
-  'fast-uri@<=3.1.1': ^3.1.2
+  'fast-uri@<3.1.9': ^3.1.9
   'ip-address@<=10.1.0': ^10.1.1
   'picomatch@>=4.0.0 <4.0.4': ^4.0.4
-  'follow-redirects@<=1.15.11': ^1.16.0
-  'postcss@<8.5.10': ^8.5.10
-  'ws@>=8.0.0 <8.20.1': ^8.20.1
+  'follow-redirects@<1.16.2': ^1.16.2
+  'postcss@<8.5.23': ^8.5.23
+  # Keep the 8.x rule first: peer ranges such as ws "*" are rewritten by the first
+  # matching override, and they must stay on 8.x as before.
+  'ws@>=8.0.0 <8.21.0': ^8.21.0
+  'ws@>=7.0.0 <7.5.11': ^7.5.11
+  'form-data@>=4.0.0 <4.0.6': ^4.0.6
+  'shell-quote@<1.9.0': ^1.9.0
+  # Scoped to porto (the only zod 4 path): a bare zod range would also rewrite
+  # abitype's zod peer range (^3.22.0 || ^4.0.0).
+  'porto>zod': ^4.6.6
+  'js-yaml@<3.15.2': ^3.15.2
+  'js-yaml@>=4.0.0 <4.3.2': ^4.3.2
+  'brace-expansion@<1.1.21': ^1.1.21
+  'brace-expansion@>=5.0.0 <5.0.12': ^5.0.12
+  'browserslist@<4.28.7': ^4.28.7
+  'baseline-browser-mapping@<2.11.0': ^2.11.0
+  'source-map-js@<1.2.2': ^1.2.2
+  'nanoid@<3.3.18': ^3.3.18
+  '@babel/core@<7.29.6': ^7.29.6
+  '@humanfs/node@<0.16.8': ^0.16.8
+  'terser@<5.51.3': ^5.51.3
+  # vite 7.3.7 accepts esbuild ^0.27 || ^0.28; tsup (^0.27) is not run by any workspace script.
+  'esbuild@>=0.27.3 <0.28.1': ^0.28.1
+  # metro 0.83.8 drops image-size (GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr), no 1.x fix.
+  'metro@>=0.83.0 <0.83.8': ^0.83.8
+  # The following cross a major on a transitive dependency; each caller uses only
+  # an API the newer major keeps.
+  # jayson 5 drops stream-json and uuid; @solana/web3.js imports only
+  # jayson/lib/client/browser, which 5.x keeps (it now uses crypto.randomUUID).
+  'jayson@<5.0.0': ^5.0.0
+  # @metamask/utils and rpc-websockets call only uuid.v4 / v1; vite-plugin-top-level-await 1.6.0
+  # (dist/utils/random-identifier.js) calls uuid.v5, whose output is byte-identical on uuid 10 and 11.
+  'uuid@<11.1.1': ^11.1.1
+  # @stellar/stellar-sdk 14 and @project-serum/anchor call only toml.parse(str), which 5.x keeps.
+  # toml 5 moves the parse-error position to err.location, so stellar-sdk 14
+  # (lib/stellartoml/index.js:58) reports "line undefined, column undefined" for a malformed
+  # stellar.toml. Only that error message is affected.
+  'toml@<5.0.1': ^5.0.1
 allowBuilds:
   '@openzeppelin/adapter-stellar': true
   '@swc/core': true
