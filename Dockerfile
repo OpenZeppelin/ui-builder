@@ -87,7 +87,7 @@ WORKDIR /builder
 # Install 'serve' to run the static application, then remove npm itself:
 # the runtime only needs node and serve, and npm's bundled dependencies
 # are what the image scanner flags.
-RUN npm install -g serve && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+RUN npm install -g serve && npm cache clean --force && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Copy the built application from the builder stage
 COPY --from=builder /builder/apps/builder/dist ./dist

@@ -89,9 +89,13 @@ overrides:
   # jayson 5 drops stream-json and uuid; @solana/web3.js imports only
   # jayson/lib/client/browser, which 5.x keeps (it now uses crypto.randomUUID).
   'jayson@<5.0.0': ^5.0.0
-  # @metamask/utils, rpc-websockets and vite-plugin-top-level-await call only uuid.v4 / v1.
+  # @metamask/utils and rpc-websockets call only uuid.v4 / v1; vite-plugin-top-level-await 1.6.0
+  # (dist/utils/random-identifier.js) calls uuid.v5, whose output is byte-identical on uuid 10 and 11.
   'uuid@<11.1.1': ^11.1.1
   # @stellar/stellar-sdk 14 and @project-serum/anchor call only toml.parse(str), which 5.x keeps.
+  # toml 5 moves the parse-error position to err.location, so stellar-sdk 14
+  # (lib/stellartoml/index.js:58) reports "line undefined, column undefined" for a malformed
+  # stellar.toml. Only that error message is affected.
   'toml@<5.0.1': ^5.0.1
 allowBuilds:
   '@openzeppelin/adapter-stellar': true
