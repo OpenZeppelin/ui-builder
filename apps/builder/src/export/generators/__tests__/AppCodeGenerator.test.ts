@@ -218,7 +218,7 @@ describe('AppCodeGenerator', () => {
           adapterClassName: 'EvmAdapter',
           adapterPackageName: '@openzeppelin/adapter-evm',
           networkConfigImportName: 'mockEvmNetworkConfig', // From the mock config exportConstName
-          functionId: 'testFunction',
+          functionIdCommentText: 'testFunction',
           formConfigJSON: expect.any(String),
           contractSchemaJSON: expect.any(String),
           executionConfigJSON: expect.any(String),
@@ -383,7 +383,7 @@ describe('AppCodeGenerator', () => {
       expect(code).toBeDefined();
       expect(mockTemplateProcessor.processTemplate).toHaveBeenCalledWith(
         'app-component',
-        expect.objectContaining({ functionId: 'testFunction' })
+        expect.objectContaining({ functionIdStringContent: 'testFunction' })
       );
     });
   });

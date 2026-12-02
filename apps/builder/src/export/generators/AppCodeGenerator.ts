@@ -1,5 +1,4 @@
 import capitalize from 'lodash-es/capitalize';
-import escapeHtml from 'lodash-es/escape';
 
 import { Ecosystem, NetworkConfig, RenderFormSchema } from '@openzeppelin/ui-types';
 import type { ContractSchema } from '@openzeppelin/ui-types';
@@ -13,6 +12,7 @@ import type {
   FormComponentTemplateParams,
 } from '../codeTemplates/TemplateTypes';
 import { TemplateManager } from '../TemplateManager';
+import { assertIdentifier, toCommentText, toSingleQuotedStringContent } from './codeLiterals';
 import { TemplateProcessor } from './TemplateProcessor';
 
 // Use the glob pattern to discover template files
@@ -75,7 +75,10 @@ export class AppCodeGenerator {
         `NetworkConfig object for ${networkConfig.id} is missing the required 'exportConstName' property.`
       );
     }
-    const networkConfigImportName = networkConfig.exportConstName;
+    const networkConfigImportName = assertIdentifier(
+      networkConfig.exportConstName,
+      'Network config export name'
+    );
 
     // Find the function details FIRST to use for defaults
     const functionDetails = contractSchema.functions.find((fn) => fn.id === functionId);
@@ -109,7 +112,7 @@ export class AppCodeGenerator {
       adapterClassName,
       adapterPackageName,
       networkConfigImportName,
-      functionId,
+      functionIdCommentText: toCommentText(functionId),
       formConfigJSON: JSON.stringify(renderSchema, null, 2),
       contractSchemaJSON: JSON.stringify(contractSchema, null, 2),
       executionConfigJSON: executionConfig ? JSON.stringify(executionConfig, null, 2) : 'undefined',
@@ -239,6 +242,7 @@ export class AppCodeGenerator {
     if (!adapterPackageName || !networkConfigImportName) {
       throw new Error(`Adapter/Network details missing for ecosystem: ${ecosystem}`);
     }
+    assertIdentifier(networkConfigImportName, 'Network config export name');
 
     // Define parameters for the main template
     const params = {
@@ -279,8 +283,7 @@ export class AppCodeGenerator {
 
     // Create parameters for the template
     const params: AppComponentTemplateParams & Record<string, unknown> = {
-      functionId,
-      functionIdEscaped: escapeHtml(functionId),
+      functionIdStringContent: toSingleQuotedStringContent(functionId),
       currentYear: new Date().getFullYear(),
       adapterClassName,
       adapterPackageName,
@@ -306,6 +309,6 @@ export class AppCodeGenerator {
    * Converts chain type to PascalCase (e.g., 'evm' -> 'EvmAdapter').
    */
   private getAdapterClassName(ecosystem: Ecosystem): string {
-    return `${capitalize(ecosystem)}Adapter`;
+    return assertIdentifier(`${capitalize(ecosystem)}Adapter`, 'Adapter class name');
   }
 }
