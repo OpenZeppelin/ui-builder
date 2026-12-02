@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-const { execSync } = require('child_process');
+const { execFileSync, execSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -366,24 +366,39 @@ function exportAppSimple(options) {
 
     const configFilePath = 'vitest.config.cli-export.ts';
     const testFileRelativePath = path.relative(builderPackageDir, testPath);
-    // Use pnpm's local binary resolution instead of npx to avoid broken nested
-    // node_modules lookups when this CLI is launched from the monorepo root.
-    const vitestCommand = `pnpm exec vitest run --config ${configFilePath} ${testFileRelativePath} --silent`;
+    // Run the builder's own vitest entry with the current node binary: no shell, no
+    // pnpm or npx lookup, and it works the same on Windows. vitest does not export
+    // its bin file, so it is resolved through package.json.
+    const vitestPackageJson = require.resolve('vitest/package.json', {
+      paths: [builderPackageDir],
+    });
+    const vitestBin = path.join(
+      path.dirname(vitestPackageJson),
+      require(vitestPackageJson).bin.vitest
+    );
+    const vitestArgs = [
+      vitestBin,
+      'run',
+      '--config',
+      configFilePath,
+      testFileRelativePath,
+      '--silent',
+    ];
 
     try {
       console.log(`\n${colors.blue}Running export test via Vitest...${colors.reset}`);
-      debug(`Executing in ${builderPackageDir}: ${vitestCommand}`);
+      debug(`Executing in ${builderPackageDir}: ${process.execPath} ${vitestArgs.join(' ')}`);
       const testEnv = { ...process.env, ...env };
-      execSync(vitestCommand, {
+      execFileSync(process.execPath, vitestArgs, {
         cwd: builderPackageDir,
         env: testEnv,
         stdio: 'inherit',
-        shell: true,
       });
       console.log(`\n${colors.green}✓ Export successful!${colors.reset}`);
       console.log(`Project exported to: ${colors.cyan}${outputDir}${colors.reset}`);
     } catch (error) {
       console.error(`\n${colors.red}Export test failed:${colors.reset}`);
+      console.error(error.code ? `${error.message} (${error.code})` : error.message);
       process.exit(1);
     }
 
