@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * CLI client for the verify-ui-builder browser driver. Run it through `vub browser <command> ...`,
- * which sets VUB_DRIVER_URL. Command list: header of ./lib/browser-commands.mjs.
+ * which sets VUB_DRIVER_URL and VUB_DRIVER_TOKEN. Command list: header of ./lib/browser-commands.mjs.
  */
 import http from 'node:http';
 import path from 'node:path';
@@ -9,8 +9,9 @@ import path from 'node:path';
 import { parseArgs } from './lib/browser-commands.mjs';
 
 const driverUrl = process.env.VUB_DRIVER_URL;
-if (!driverUrl) {
-  console.error("browser: VUB_DRIVER_URL is not set; run this through 'vub browser' after 'vub launch'");
+const token = process.env.VUB_DRIVER_TOKEN;
+if (!driverUrl || !token) {
+  console.error("browser: VUB_DRIVER_URL/VUB_DRIVER_TOKEN not set; run this through 'vub browser' after 'vub launch'");
   process.exit(1);
 }
 
@@ -25,7 +26,14 @@ if (typeof args.flags.file === 'string') args.flags.file = path.resolve(args.fla
 const body = JSON.stringify(args);
 const request = http.request(
   `${driverUrl}/command`,
-  { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) } },
+  {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'content-length': Buffer.byteLength(body),
+      'x-vub-token': token,
+    },
+  },
   (response) => {
     let raw = '';
     response.on('data', (chunk) => (raw += chunk));

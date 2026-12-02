@@ -22,18 +22,21 @@ cmd_setup() {
 
 # Start the long-lived Playwright driver (scripts/browser-server.mjs) in its own process group.
 start_browser() {
-  local port pgid channel="${VUB_BROWSER_CHANNEL:-}"
+  local port pgid token channel="${VUB_BROWSER_CHANNEL:-}"
   if [ -z "$channel" ]; then
     channel=chromium
     [ -d "/Applications/Google Chrome.app" ] && channel=chrome
   fi
   state_set BROWSER_CHANNEL "$channel"
   port="$(free_port)"
-  pgid="$(VUB_BROWSER_CHANNEL="$channel" VUB_PLAYWRIGHT_MODULE="$PW_MODULE" VUB_DRIVER_PORT="$port" \
+  # Any web page the browser visits can POST to 127.0.0.1; the per-run token keeps them out.
+  token="$(openssl rand -hex 24)"
+  state_set DRIVER_TOKEN "$token"
+  pgid="$(VUB_DRIVER_TOKEN="$token" VUB_BROWSER_CHANNEL="$channel" VUB_PLAYWRIGHT_MODULE="$PW_MODULE" VUB_DRIVER_PORT="$port" \
     VUB_PROFILE_DIR="$(run_dir)/scratch/chromium-profile" VUB_EVIDENCE_DIR="$(evidence_dir)" \
     VUB_CONSOLE_LOG="$(run_dir)/logs/browser-console.log" VUB_APP_URL="$(state_get APP_URL || true)" \
     start_group "$(run_dir)/logs/browser-driver.log" "$(run_dir)" node "$SKILL_DIR/scripts/browser-server.mjs")"
-  state_set BROWSER_PGID "$pgid"
+  track_group BROWSER_PGID "$pgid"
   state_set DRIVER_URL "http://127.0.0.1:$port"
   wait_http "http://127.0.0.1:$port/health" 60 "$pgid" \
     || { tail -20 "$(run_dir)/logs/browser-driver.log" >&2; die "browser driver did not start on $port"; }
@@ -50,8 +53,7 @@ cmd_launch() {
   if [ -f "$CURRENT_FILE" ]; then
     local current
     current="$(cat "$CURRENT_FILE")"
-    group_alive "$(VUB_RUN="$current" state_get VITE_PGID 2>/dev/null)" \
-      || group_alive "$(VUB_RUN="$current" state_get BROWSER_PGID 2>/dev/null)" \
+    { VUB_RUN="$current" group_is_ours VITE_PGID || VUB_RUN="$current" group_is_ours BROWSER_PGID; } \
       && die "run $current is still live for this checkout; 'vub cleanup' it first"
   fi
   ensure_run
@@ -71,7 +73,7 @@ cmd_launch() {
   log "run $id: starting vite dev on $url (log: $(run_dir)/logs/vite.log)"
   pgid="$(start_group "$(run_dir)/logs/vite.log" "$BUILDER_DIR" \
     ./node_modules/.bin/vite --port "$port" --strictPort --host 127.0.0.1)"
-  state_set VITE_PGID "$pgid"
+  track_group VITE_PGID "$pgid"
   state_set APP_PORT "$port"
   state_set APP_URL "$url"
   wait_http "$url" 180 "$pgid" || { tail -30 "$(run_dir)/logs/vite.log" >&2; die "vite did not answer 200 on $url"; }
@@ -100,7 +102,7 @@ cmd_doctor() {
   local vite_pgid port url
   vite_pgid="$(state_get VITE_PGID || true)"; port="$(state_get APP_PORT || true)"; url="$(state_get APP_URL || true)"
   if [ -n "$vite_pgid" ]; then
-    check "vite process group $vite_pgid alive" 'group_alive "$vite_pgid"'
+    check "vite process group $vite_pgid alive and started by this run" 'group_is_ours VITE_PGID'
     check "port $port owned by our vite group" 'port_owned_by "$port" "$vite_pgid"'
     check "$url serves the builder index.html" 'curl -sf "$url" | grep -q "<div id=\"root\">"'
   else
@@ -125,8 +127,8 @@ cmd_doctor() {
   info "package resolution: $(cd "$REPO_ROOT" && ./node_modules/.bin/oz-ui-dev status --project "$REPO_ROOT" 2>/dev/null | tail -n +2 | tr -s ' ' | paste -sd ';' -)"
   local exported_pgid docker_id
   exported_pgid="$(state_get EXPORTED_PGID || true)"
-  [ -n "$exported_pgid" ] && check "exported app server group $exported_pgid alive on $(state_get EXPORTED_URL)" \
-    'group_alive "$exported_pgid" && curl -sf "$(state_get EXPORTED_URL)" >/dev/null'
+  [ -n "$exported_pgid" ] && check "exported app server group $exported_pgid ours and serving $(state_get EXPORTED_URL)" \
+    'group_is_ours EXPORTED_PGID && curl -sf "$(state_get EXPORTED_URL)" >/dev/null'
   docker_id="$(state_get DOCKER_CONTAINER || true)"
   [ -n "$docker_id" ] && check "docker container ${docker_id:0:12} running on $(state_get DOCKER_URL)" \
     '[ "$(docker inspect -f "{{.State.Running}}" "$docker_id" 2>/dev/null)" = true ]'

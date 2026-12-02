@@ -6,7 +6,7 @@ Status: documented from `package.json`, `.pnpmfile.cjs`, `.openzeppelin-dev.json
 
 ## Steps
 
-1. **Check where the sibling repos are.** The scripts default to `../openzeppelin-ui` and `../openzeppelin-adapters` relative to the checkout root. In a worktree (for example under `.maestri/floors/<name>/`) that default points at the wrong folder, so pass absolute paths. Read-only check:
+1. **Check where the sibling repos are.** The scripts default to `../openzeppelin-ui` and `../openzeppelin-adapters` relative to the checkout root. In a worktree nested inside another folder that default points at the wrong place, so pass absolute paths. Read-only check:
 
    ```bash
    ./node_modules/.bin/oz-ui-dev status --project "$PWD"

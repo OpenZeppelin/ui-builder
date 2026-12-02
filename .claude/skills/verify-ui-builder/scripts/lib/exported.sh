@@ -44,13 +44,13 @@ exported_serve() {
   local dir port url pgid
   dir="$(state_get EXPORTED_DIR || die 'build an exported app first: vub exported build <zip>')"
   [ -d "$dir/dist" ] || die "$dir/dist missing; run vub exported build first"
-  group_alive "$(state_get EXPORTED_PGID || true)" && die "exported app already served at $(state_get EXPORTED_URL)"
+  group_is_ours EXPORTED_PGID && die "exported app already served at $(state_get EXPORTED_URL)"
   port="$(free_port)"
   url="http://127.0.0.1:$port/"
   # vite preview serves the production build, i.e. what the user deploys, not a dev bundle.
   pgid="$(start_group "$(run_dir)/logs/exported-preview.log" "$dir" \
     ./node_modules/.bin/vite preview --port "$port" --strictPort --host 127.0.0.1)"
-  state_set EXPORTED_PGID "$pgid"
+  track_group EXPORTED_PGID "$pgid"
   state_set EXPORTED_URL "$url"
   wait_http "$url" 60 "$pgid" || { tail -20 "$(run_dir)/logs/exported-preview.log" >&2; die "exported app did not serve on $url"; }
   log "exported app serving at $url"
@@ -58,6 +58,5 @@ exported_serve() {
 }
 
 exported_stop() {
-  stop_group "$(state_get EXPORTED_PGID || true)" "exported app server"
-  state_unset EXPORTED_PGID
+  stop_tracked EXPORTED_PGID "exported app server"
 }

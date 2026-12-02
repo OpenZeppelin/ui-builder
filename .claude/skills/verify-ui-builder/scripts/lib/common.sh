@@ -39,6 +39,7 @@ new_run() {
     printf 'GIT_HEAD=%q\n' "$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
     printf 'GIT_DIRTY=%q\n' "$(git -C "$REPO_ROOT" status --porcelain | wc -l | tr -d ' ')"
   } >"$RUNS_DIR/$id/state.env"
+  chmod 600 "$RUNS_DIR/$id/state.env"   # holds the browser driver's access token
   printf '%s' "$id"
 }
 
@@ -51,26 +52,42 @@ ensure_run() {
   fi
 }
 
-state_set() {
-  local key="$1" value="$2" file
-  file="$(state_file)"
-  grep -v "^$key=" "$file" >"$file.tmp" 2>/dev/null || true
-  printf '%s=%q\n' "$key" "$value" >>"$file.tmp"
-  mv "$file.tmp" "$file"
+# state.env is read-modify-written by every vub command, sometimes concurrently (two shells, a
+# background build). A mkdir lock serializes writers (macOS has no flock) and each rewrite goes
+# through its own mktemp file, so no update is lost and readers never see a partial file.
+with_state_lock() {
+  local lock waited=0 holder rc
+  lock="$(state_file).lock"
+  until mkdir "$lock" 2>/dev/null; do
+    holder="$(cat "$lock/pid" 2>/dev/null || true)"
+    if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then rm -rf "$lock"; continue; fi
+    waited=$((waited + 1))
+    [ "$waited" -gt 400 ] && die "state lock $lock held for 20s by pid ${holder:-?}; remove it if no vub command runs"
+    sleep 0.05
+  done
+  printf '%s' "$$" >"$lock/pid"
+  if "$@"; then rc=0; else rc=$?; fi
+  rm -rf "$lock"
+  return "$rc"
 }
+
+_state_rewrite() {
+  local key="$1" mode="$2" value="${3:-}" file tmp
+  file="$(state_file)"
+  tmp="$(mktemp "$file.XXXXXX")"
+  grep -v "^$key=" "$file" >"$tmp" 2>/dev/null || true
+  [ "$mode" = set ] && printf '%s=%q\n' "$key" "$value" >>"$tmp"
+  mv "$tmp" "$file"
+}
+
+state_set() { with_state_lock _state_rewrite "$1" set "$2"; }
+state_unset() { with_state_lock _state_rewrite "$1" unset; }
 
 state_get() {
   local key="$1" line
   line="$(grep "^$key=" "$(state_file)" 2>/dev/null | tail -1)" || true
   [ -n "$line" ] || return 1
   eval "printf '%s' ${line#*=}"
-}
-
-state_unset() {
-  local file
-  file="$(state_file)"
-  grep -v "^$1=" "$file" >"$file.tmp" 2>/dev/null || true
-  mv "$file.tmp" "$file"
 }
 
 # ---- processes -------------------------------------------------------------------------------
@@ -89,13 +106,47 @@ start_group() {
 
 group_alive() { [ -n "${1:-}" ] && kill -0 -- "-$1" 2>/dev/null; }
 
-stop_group() {
-  local pgid="$1" label="$2"
-  group_alive "$pgid" || { log "$label already stopped"; return 0; }
-  kill -TERM -- "-$pgid" 2>/dev/null || true
-  for _ in $(seq 1 20); do group_alive "$pgid" || break; sleep 0.5; done
-  group_alive "$pgid" && kill -KILL -- "-$pgid" 2>/dev/null || true
-  log "stopped $label (process group $pgid)"
+proc_started() { ps -o lstart= -p "$1" 2>/dev/null | sed 's/^ *//; s/ *$//'; }
+
+# Record a group under $key together with its leader's start time, the identity cleanup checks.
+track_group() {
+  state_set "$1" "$2"
+  state_set "${1}_STARTED" "$(proc_started "$2")"
+}
+
+# True when the group recorded under $key is still the one this run started. A group ID cannot be
+# reused while any process is in that group, so: leader alive -> its start time must match;
+# leader gone -> any remaining member still belongs to our original group.
+group_is_ours() {
+  local key="$1" pgid started
+  pgid="$(state_get "$key" || true)"
+  [ -n "$pgid" ] || return 1
+  started="$(state_get "${key}_STARTED" || true)"
+  if ps -p "$pgid" >/dev/null 2>&1; then
+    [ -n "$started" ] && [ "$(proc_started "$pgid")" = "$started" ]
+  else
+    pgrep -g "$pgid" >/dev/null 2>&1
+  fi
+}
+
+# Stop the group recorded under $key if (and only if) it is still ours, then forget it.
+stop_tracked() {
+  local key="$1" label="$2" pgid
+  pgid="$(state_get "$key" || true)"
+  if [ -z "$pgid" ]; then
+    log "$label: nothing recorded"
+  elif group_is_ours "$key"; then
+    kill -TERM -- "-$pgid" 2>/dev/null || true
+    for _ in $(seq 1 20); do group_alive "$pgid" || break; sleep 0.5; done
+    group_alive "$pgid" && kill -KILL -- "-$pgid" 2>/dev/null || true
+    log "stopped $label (process group $pgid)"
+  elif group_alive "$pgid"; then
+    log "$label: process group $pgid is alive but not the one this run started; NOT killing it"
+  else
+    log "$label already stopped"
+  fi
+  state_unset "$key"
+  state_unset "${key}_STARTED"
 }
 
 # True when the TCP listener on $port belongs to process group $pgid (i.e. we own the port).
@@ -127,5 +178,6 @@ require_playwright() {
 
 browser_cmd() {
   VUB_DRIVER_URL="$(state_get DRIVER_URL || die 'no browser in this run; run vub launch')" \
+    VUB_DRIVER_TOKEN="$(state_get DRIVER_TOKEN || die 'no driver token in this run; relaunch')" \
     node "$SKILL_DIR/scripts/browser.mjs" "$@"
 }

@@ -44,7 +44,7 @@ Proven on 2026-12-02 at 90841c045: build (about 2 minutes with warm layer cache)
 
 ## Gotchas
 
-- `.dockerignore` does not exclude `apps/builder/.env`, `.pnpm-store/`, `.maestri/` or `exports/`. A plain `docker build .` from a dev checkout copies them; Vite reads `apps/builder/.env` during `pnpm build`, so any `VITE_APP_CFG_SERVICE_*_API_KEY` it holds can end up in the public bundle. `vub docker build` avoids this by sending only `git ls-files -co --exclude-standard`. If you must reproduce `docker build .` exactly, do it from a fresh clone.
+- `.dockerignore` does not exclude `apps/builder/.env`, `.pnpm-store/`, local tool state or `exports/`. A plain `docker build .` from a dev checkout copies them; Vite reads `apps/builder/.env` during `pnpm build`, so any `VITE_APP_CFG_SERVICE_*_API_KEY` it holds can end up in the public bundle. `vub docker build` avoids this by sending only `git ls-files -co --exclude-standard`. If you must reproduce `docker build .` exactly, do it from a fresh clone.
 - API keys reach the real image only through BuildKit secrets (`--secret id=etherscan_api_key,src=...`). Without them the build logs `Warning: Building without Etherscan API key`; that is expected locally.
 - The image is linux/amd64 or arm64 depending on the host. On Apple silicon the build runs natively as arm64, so native-module issues specific to amd64 CI runners are not covered.
 - The container listens on 3000 inside; `vub docker run` maps it to a random free `127.0.0.1` port so it never collides with another run.

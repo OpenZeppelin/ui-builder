@@ -1,7 +1,7 @@
 # vub docker build|run|stop: build the production image from the repo Dockerfile and serve it.
 #
 # The build context is the checkout's tracked + untracked-but-not-ignored files, streamed as a tar.
-# `docker build .` from a dev checkout would also ship .pnpm-store/, .maestri/, apps/builder/.env
+# `docker build .` from a dev checkout would also ship .pnpm-store/, local tool state, apps/builder/.env
 # (API keys Vite would bake into the bundle) and other ignored local state that CI never has.
 
 cmd_docker() {

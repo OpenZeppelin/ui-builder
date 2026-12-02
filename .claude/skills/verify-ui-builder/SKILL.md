@@ -30,7 +30,7 @@ vub launch     # prints the run id; 1-5 minutes on the first page load
 
 The browser is the installed Google Chrome when `/Applications/Google Chrome.app` exists, else Playwright's bundled Chromium; force one with `VUB_BROWSER_CHANNEL=chrome|chromium`. `VUB_HEADED=1` shows the window.
 
-Preconditions: repo deps installed (`pnpm install` at the repo root; `vub setup` checks). `pnpm build` is **not** needed for the dev server now that the adapter packages live in their own repo (AGENTS.md still says it is). No API keys needed: without Etherscan keys in `apps/builder/.env`, EVM ABIs load from Sourcify.
+Preconditions: repo deps installed (`pnpm install` at the repo root; `vub setup` checks). `pnpm build` is **not** needed for the dev server now that the adapter packages live in their own repo. No API keys needed: without Etherscan keys in `apps/builder/.env`, EVM ABIs load from Sourcify.
 
 `launch --browser-only` starts just the browser, to drive an exported app or a Docker container without a dev server.
 
@@ -103,12 +103,12 @@ Proof standards:
 vub cleanup
 ```
 
-Stops exactly what this run started (exported-app server, Docker container and image (`VUB_KEEP_IMAGE=1` keeps the image), browser driver, then Vite), each by its recorded process group or container ID, never by name; deletes `scratch/`; clears the checkout's current-run pointer; and reports how many evidence and log files remain. `evidence/` and `logs/` survive at `~/.cache/verify-ui-builder/runs/<run-id>/`. Run cleanup after every failed attempt too, then `launch` again. Delete old run folders by hand when their evidence is no longer needed.
+Stops exactly what this run started (exported-app server, Docker container and image (`VUB_KEEP_IMAGE=1` keeps the image), browser driver, then Vite), each by its recorded process group or container ID, never by name. Before killing a group it checks the group is still the one this run started (the leader's recorded start time); a recycled group ID is reported and left alone. It then forgets the recorded IDs, deletes `scratch/`; clears the checkout's current-run pointer; and reports how many evidence and log files remain. `evidence/` and `logs/` survive at `~/.cache/verify-ui-builder/runs/<run-id>/`. Run cleanup after every failed attempt too, then `launch` again. Delete old run folders by hand when their evidence is no longer needed.
 
 ## Helpers
 
 - `scripts/vub`: the only entry point (bash). Sources `scripts/lib/{common,app,exported,docker}.sh`.
-- `scripts/browser-server.mjs`: the per-run browser driver `vub launch` starts. `scripts/browser.mjs`: the client behind `vub browser`. `scripts/lib/browser-commands.mjs`: the command vocabulary both share. Do not call the `.mjs` files directly; they need the environment `vub` sets.
+- `scripts/browser-server.mjs`: the per-run browser driver `vub launch` starts. It listens on 127.0.0.1 only and accepts a command only with the right `Host`, `Content-Type: application/json` and the run's random token (`DRIVER_TOKEN` in the `0600` `state.env`), because pages the browser visits can send requests to localhost; every `--out` must stay inside the run's `evidence/`. `scripts/browser.mjs`: the client behind `vub browser`. `scripts/lib/browser-commands.mjs`: the command vocabulary both share. Do not call the `.mjs` files directly; they need the environment `vub` sets.
 
 ## Gotchas
 

@@ -13,7 +13,7 @@
  *   text <locator>                   print the element's inner text
  *   count <locator>                  print how many elements match
  *   snapshot [<locator>] [--out F]   ARIA snapshot (stdout, or a file under evidence/)
- *   screenshot --out F [--full]      PNG under evidence/
+ *   screenshot --out F [--full]      PNG under evidence/ (every --out must stay inside evidence/)
  *   url                              print the active tab's URL
  *   eval <js>                        read-only observation only (never drive the app with it)
  *   reload                           reload the active tab
@@ -64,8 +64,13 @@ function buildLocator(page, flags) {
   return flags.nth !== undefined ? locator.nth(Number(flags.nth)) : locator;
 }
 
-function evidencePath(evidenceDir, relative) {
-  const target = path.isAbsolute(relative) ? relative : path.join(evidenceDir, relative);
+/** Resolves an --out path inside the run's evidence dir; anything that escapes it is refused. */
+function evidencePath(evidenceDir, requested) {
+  const root = path.resolve(evidenceDir);
+  const target = path.resolve(root, requested);
+  if (target !== root && !target.startsWith(root + path.sep)) {
+    throw new CommandError(`--out must stay inside the run's evidence dir (${root}): ${requested}`);
+  }
   fs.mkdirSync(path.dirname(target), { recursive: true });
   return target;
 }
@@ -133,7 +138,7 @@ export async function runCommand(page, { command, flags, positional }, env) {
       const [download] = await Promise.all([page.waitForEvent('download', { timeout }), target().click()]);
       const outDir = evidencePath(env.evidenceDir, flags.out ?? 'downloads');
       fs.mkdirSync(outDir, { recursive: true });
-      const saved = path.join(outDir, download.suggestedFilename());
+      const saved = path.join(outDir, path.basename(download.suggestedFilename()));
       await download.saveAs(saved);
       return saved;
     }
