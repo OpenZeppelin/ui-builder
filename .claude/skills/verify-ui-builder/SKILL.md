@@ -22,7 +22,7 @@ Every command below is `vub <command>`; `vub help` lists them. The helpers are i
 ## Launch
 
 ```bash
-vub setup      # once per machine: Playwright 1.65.1 into ~/.cache/verify-ui-builder (no repo deps change)
+vub setup      # once per machine: npm ci of the Playwright pinned in scripts/playwright into ~/.cache/verify-ui-builder (no repo deps change)
 vub launch     # prints the run id; 1-5 minutes on the first page load
 ```
 

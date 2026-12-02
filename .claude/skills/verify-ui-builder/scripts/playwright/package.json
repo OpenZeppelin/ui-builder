@@ -1,0 +1,9 @@
+{
+  "name": "verify-ui-builder-playwright",
+  "private": true,
+  "description": "Playwright for the verify-ui-builder harness, installed by 'vub setup' with npm ci from package-lock.json outside the repo.",
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}

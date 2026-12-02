@@ -6,7 +6,11 @@ SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 REPO_ROOT="${VUB_REPO_ROOT:-$(git -C "$SKILL_DIR" rev-parse --show-toplevel)}"
 BUILDER_DIR="$REPO_ROOT/apps/builder"
 VUB_HOME="${VUB_HOME:-$HOME/.cache/verify-ui-builder}"
-PW_VERSION="1.65.1"
+# Playwright is pinned, with integrity hashes, by scripts/playwright/package-lock.json, which
+# 'vub setup' installs with npm ci. The version is read from that lockfile so the two never drift.
+PW_LOCK_DIR="$SKILL_DIR/scripts/playwright"
+PW_VERSION="$(node -p "require(process.argv[1]).packages['node_modules/playwright'].version" \
+  "$PW_LOCK_DIR/package-lock.json" 2>/dev/null || true)"
 PW_DIR="$VUB_HOME/playwright-$PW_VERSION"
 PW_MODULE="$PW_DIR/node_modules/playwright"
 RUNS_DIR="$VUB_HOME/runs"

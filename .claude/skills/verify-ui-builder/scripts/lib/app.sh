@@ -7,13 +7,16 @@ READY_NAME="Ethereum (EVM)"
 cmd_setup() {
   command -v node >/dev/null || die "node is not installed (repo needs >=22.13)"
   command -v pnpm >/dev/null || die "pnpm is not installed (repo pins pnpm 11.11 via packageManager)"
-  if [ ! -d "$PW_MODULE" ]; then
-    log "installing playwright@$PW_VERSION into $PW_DIR (outside the repo; no repo dependency changes)"
+  [ -n "$PW_VERSION" ] || die "cannot read the Playwright version from $PW_LOCK_DIR/package-lock.json"
+  # npm ci installs exactly the committed lockfile (versions and integrity hashes); rerun it whenever
+  # that lockfile changed since the last setup. Playwright needs no install scripts.
+  if [ ! -d "$PW_MODULE" ] || ! cmp -s "$PW_LOCK_DIR/package-lock.json" "$PW_DIR/package-lock.json"; then
+    log "installing playwright@$PW_VERSION into $PW_DIR with npm ci (outside the repo; no repo dependency changes)"
     mkdir -p "$PW_DIR"
-    [ -f "$PW_DIR/package.json" ] || printf '{"private":true}\n' >"$PW_DIR/package.json"
-    (cd "$PW_DIR" && npm install --no-audit --no-fund "playwright@$PW_VERSION" >/dev/null)
+    cp "$PW_LOCK_DIR/package.json" "$PW_LOCK_DIR/package-lock.json" "$PW_DIR/"
+    (cd "$PW_DIR" && npm ci --no-audit --no-fund --ignore-scripts >/dev/null)
   fi
-  (cd "$PW_DIR" && npx playwright install chromium >/dev/null)
+  "$PW_DIR/node_modules/.bin/playwright" install chromium >/dev/null
   log "playwright $PW_VERSION + chromium ready"
   [ -d "$BUILDER_DIR/node_modules/.bin" ] \
     || die "repo deps missing: run 'pnpm install' in $REPO_ROOT (a heavy step), then retry"
