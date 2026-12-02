@@ -34,7 +34,7 @@
     "@openzeppelin/adapter-midnight": "^6.0.1",
     "@openzeppelin/adapter-polkadot": "^7.0.1",
     "@openzeppelin/adapter-solana": "^6.0.0",
-    "@openzeppelin/adapter-stellar": "^6.0.1",
+    "@openzeppelin/adapter-stellar": "^6.0.2",
     "@openzeppelin/ui-components": "^3.9.0",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.2",
