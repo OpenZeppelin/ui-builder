@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# vub — verify-ui-builder harness. See ../SKILL.md for the full recipe.
+#
+#   vub setup                         install the pinned Playwright + Chromium (outside the repo)
+#   vub launch [--browser-only]       start vite dev + headless browser (or the browser only); prints the run id
+#   vub doctor                        read-only health check of the current run (exit 1 on any FAIL)
+#   vub browser <cmd> [...]           drive the active tab (commands: scripts/lib/browser-commands.mjs)
+#   vub exported build <zip>          unzip, pnpm install and pnpm build an app exported by the builder
+#   vub exported serve | stop         serve that build with vite preview / stop serving it
+#   vub docker build [-- <args>]      build the repo Dockerfile from a clean git file list
+#   vub docker run | stop             run the image on a free localhost port / remove the container
+#   vub status                        print the current run's state
+#   vub evidence                      print the evidence dir and its files
+#   vub cleanup                       stop everything this run started, delete scratch, keep evidence
+#
+# Env: VUB_HOME (default ~/.cache/verify-ui-builder), VUB_RUN (pick a run explicitly), VUB_REPO_ROOT (drive another checkout),
+#      VUB_PORT (fixed dev-server port), VUB_BROWSER_CHANNEL=chrome|chromium, VUB_HEADED=1, VUB_KEEP_IMAGE=1.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+# shellcheck source=lib/app.sh
+source "$SCRIPT_DIR/lib/app.sh"
+# shellcheck source=lib/exported.sh
+source "$SCRIPT_DIR/lib/exported.sh"
+# shellcheck source=lib/docker.sh
+source "$SCRIPT_DIR/lib/docker.sh"
+
+cmd_status() {
+  # run_id dies inside a command substitution, which only exits the subshell; stop here instead.
+  local id
+  id="$(run_id)" || exit 1
+  echo "run: $id"
+  echo "dir: $RUNS_DIR/$id"
+  cat "$RUNS_DIR/$id/state.env"
+}
+
+cmd_evidence() {
+  local dir
+  dir="$(evidence_dir)"
+  echo "$dir"
+  (cd "$dir" && find . -type f | sort | sed 's|^\./|  |')
+}
+
+cmd_cleanup() {
+  local id dir
+  id="$(run_id)"
+  dir="$(run_dir)"
+  [ -d "$dir" ] || die "run $id not found under $RUNS_DIR"
+  stop_tracked EXPORTED_PGID "exported app server"
+  if command -v docker >/dev/null; then docker_stop; docker_remove_image; fi
+  stop_tracked BROWSER_PGID "browser driver"
+  stop_tracked VITE_PGID "vite dev server"
+  state_unset DRIVER_TOKEN
+  rm -rf "$dir/scratch"
+  [ "$(cat "$CURRENT_FILE" 2>/dev/null)" = "$id" ] && rm -f "$CURRENT_FILE"
+  local count
+  count="$(find "$dir/evidence" "$dir/logs" -type f 2>/dev/null | wc -l | tr -d ' ')"
+  log "run $id cleaned up; $count evidence/log file(s) kept in $dir/{evidence,logs}"
+}
+
+main() {
+  local cmd="${1:-help}"
+  shift || true
+  case "$cmd" in
+    setup) cmd_setup ;;
+    launch) cmd_launch "$@" ;;
+    doctor) cmd_doctor ;;
+    browser) browser_cmd "$@" ;;
+    exported) cmd_exported "$@" ;;
+    docker) cmd_docker "$@" ;;
+    status) cmd_status ;;
+    evidence) cmd_evidence ;;
+    cleanup) cmd_cleanup ;;
+    help | -h | --help) sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//' ;;
+    *) die "unknown command '$cmd' (vub help)" ;;
+  esac
+}
+
+main "$@"
