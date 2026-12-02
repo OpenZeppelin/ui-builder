@@ -8,19 +8,45 @@
 Dockerfile
 docker-compose.yml
 
+# Local secrets and credentials: never tracked. The build gets what it needs
+# from build args and BuildKit secrets (see Dockerfile).
+**/.env
+**/.env.*
+!**/.env.example
+.npm_token
+**/.npm_token
+**/*.pem
+**/*.key
+
 # Node
-node_modules
+**/node_modules
 .npmrc
+.pnpm-store
+.packed-packages
 npm-debug.log*
 
 # Build artifacts
-dist
-coverage
+**/dist
+**/coverage
+**/*.tsbuildinfo
+exports
 .next
 .vercel
+
+# Local tooling, agent and scratch directories (untracked)
+.maestri
+.agent-os
+.collaborator
+.husky/_
+.temp
+.tmp
+.cache
+AGENT.md
+.cursor/.agent-tools
+.cursorignore
 
 # Editor/OS files
 .vscode
 .idea
-.DS_Store
-*.log 
+**/.DS_Store
+**/*.log
