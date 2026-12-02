@@ -93,11 +93,17 @@ export function useContractForm({
   // Handle form reset on network change or configuration load
   const handleFormReset = useCallback(() => {
     const currentNetworkId = networkId;
-    if (previousNetworkIdRef.current !== currentNetworkId) {
-      reset({});
+    const previousNetworkId = previousNetworkIdRef.current;
+    if (previousNetworkId !== currentNetworkId) {
       previousNetworkIdRef.current = currentNetworkId;
-      hasUserClearedManualDefinition.current = false; // Reset flag on network change
-      return true; // Indicates network change reset
+      // The network resolving after the step mounts (e.g. while its runtime loads) is not
+      // a network change: clearing the form here would drop a loaded configuration's
+      // address, and with it the saved function and form setup.
+      if (previousNetworkId !== null) {
+        reset({});
+        hasUserClearedManualDefinition.current = false; // Reset flag on network change
+        return true; // Indicates network change reset
+      }
     }
 
     // Only restore form values when loading a saved configuration
