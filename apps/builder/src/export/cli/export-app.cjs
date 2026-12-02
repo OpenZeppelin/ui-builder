@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-const { execSync } = require('child_process');
+const { execFileSync, execSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -368,17 +368,24 @@ function exportAppSimple(options) {
     const testFileRelativePath = path.relative(builderPackageDir, testPath);
     // Use pnpm's local binary resolution instead of npx to avoid broken nested
     // node_modules lookups when this CLI is launched from the monorepo root.
-    const vitestCommand = `pnpm exec vitest run --config ${configFilePath} ${testFileRelativePath} --silent`;
+    const vitestArgs = [
+      'exec',
+      'vitest',
+      'run',
+      '--config',
+      configFilePath,
+      testFileRelativePath,
+      '--silent',
+    ];
 
     try {
       console.log(`\n${colors.blue}Running export test via Vitest...${colors.reset}`);
-      debug(`Executing in ${builderPackageDir}: ${vitestCommand}`);
+      debug(`Executing in ${builderPackageDir}: pnpm ${vitestArgs.join(' ')}`);
       const testEnv = { ...process.env, ...env };
-      execSync(vitestCommand, {
+      execFileSync('pnpm', vitestArgs, {
         cwd: builderPackageDir,
         env: testEnv,
         stdio: 'inherit',
-        shell: true,
       });
       console.log(`\n${colors.green}✓ Export successful!${colors.reset}`);
       console.log(`Project exported to: ${colors.cyan}${outputDir}${colors.reset}`);
