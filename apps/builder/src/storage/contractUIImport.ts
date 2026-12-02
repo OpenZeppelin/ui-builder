@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { UiKitName } from '@openzeppelin/ui-types';
 
 import { ALL_ECOSYSTEMS } from '../core/ecosystemManager';
+import { describeIssue, importErrorMap } from './importIssueMessages';
 import type { ContractUIRecord } from './types';
 
 /**
@@ -10,8 +11,9 @@ import type { ContractUIRecord } from './types';
  *
  * An import file can come from anyone, so every record is checked against the
  * shape the builder itself saves before anything is written to storage:
- * unknown top-level fields are dropped, types and lengths are enforced, and
- * fields that carry executable content are removed (see `toImportedRecord`).
+ * unknown top-level fields are dropped, types and lengths are enforced, every
+ * list and map has a size cap that is checked before its items are, and fields
+ * that carry executable content are removed (see `toImportedRecord`).
  */
 
 /** Metadata flag set on records whose contract artifacts were removed on import. */
@@ -49,6 +51,11 @@ const LIMITS = {
   value: 100_000,
   // Contract definitions (ABIs, specs) can be large; the record itself is capped at 50MB.
   definition: 20 * 1024 * 1024,
+  // Items in a free-form list or map nested in form settings (e.g. select options).
+  entries: 10_000,
+  // Keys of a settings object (a form field, kit or relayer settings, transaction
+  // options, contract artifacts). The builder saves a few dozen at most.
+  settings: 200,
 } as const;
 
 const MAX_LISTED_PROBLEMS = 3;
@@ -56,6 +63,7 @@ const MAX_LISTED_PROBLEMS = 3;
 // Identifier-like values (network ids, field types): no spaces, quotes or markup.
 // Saved before a network was picked, a record has an empty network id.
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9._:-]*$/;
+const PARSE_OPTIONS = { error: importErrorMap };
 const text = (max: number = LIMITS.text) => z.string().max(max);
 const identifier = z.string().min(1).max(LIMITS.id).regex(IDENTIFIER_PATTERN);
 const networkId = z.string().max(LIMITS.id).regex(IDENTIFIER_PATTERN);
@@ -100,17 +108,48 @@ const dateLike = z
   .transform((value) => (value === null ? undefined : new Date(value)))
   .refine((date) => date === undefined || !Number.isNaN(date.getTime()), 'Invalid date');
 
+function hasMoreKeysThan(value: object, max: number): boolean {
+  let count = 0;
+  for (const key in value) {
+    if (Object.prototype.hasOwnProperty.call(value, key) && ++count > max) return true;
+  }
+  return false;
+}
+
+/**
+ * Caps the number of keys of an object before `schema` parses its values, so an
+ * oversized object is rejected without checking each of its values.
+ */
+function withMaxKeys<T extends z.ZodType>(schema: T, max: number) {
+  return z
+    .unknown()
+    .refine(
+      (value) =>
+        typeof value !== 'object' ||
+        value === null ||
+        Array.isArray(value) ||
+        !hasMoreKeysThan(value, max),
+      `Too many entries (at most ${max})`
+    )
+    .pipe(schema);
+}
+
+/** A map of string keys to `value`, with at most `max` keys. */
+function boundedRecord<T extends z.ZodType>(value: T, max: number) {
+  return withMaxKeys(z.record(z.string(), value), max);
+}
+
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
-/** Any JSON value, with a length cap on every string it contains. */
+/** Any JSON value, with a length cap on every string, list and map it contains. */
 const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
   z.union([
     text(LIMITS.value),
     z.number(),
     z.boolean(),
     z.null(),
-    z.array(jsonValue),
-    z.record(jsonValue),
+    z.array(jsonValue).max(LIMITS.entries),
+    boundedRecord(jsonValue, LIMITS.entries),
   ])
 );
 
@@ -119,17 +158,13 @@ const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
  * that is not a web URL is imported as empty. (The adapters escape these values when
  * writing wallet config files.)
  */
-const kitConfig = z
-  .record(jsonValue)
-  .transform((config) =>
-    Object.fromEntries(
-      Object.entries(config).map(([key, value]) =>
-        /url$/i.test(key) && typeof value === 'string' && !isHttpUrl(value)
-          ? [key, '']
-          : [key, value]
-      )
+const kitConfig = boundedRecord(jsonValue, LIMITS.settings).transform((config) =>
+  Object.fromEntries(
+    Object.entries(config).map(([key, value]) =>
+      /url$/i.test(key) && typeof value === 'string' && !isHttpUrl(value) ? [key, ''] : [key, value]
     )
-  );
+  )
+);
 
 // `customCode` is deliberately not listed: it is source code that would be written
 // verbatim into the exported app, so it is never imported.
@@ -152,46 +187,55 @@ const executionConfigSchema = z.discriminatedUnion('method', [
     method: z.literal('relayer'),
     // The user's relayer API key is sent to this URL, so only a web URL is kept.
     serviceUrl: webUrlOrEmpty.optional().default(''),
-    relayer: z
-      .object({
-        relayerId: text(LIMITS.id).optional(),
-        name: text().optional(),
-        address: text(LIMITS.id).optional(),
-        network: text(LIMITS.id).optional(),
-        paused: z.boolean().optional(),
-      })
-      .catchall(jsonValue)
+    relayer: withMaxKeys(
+      z
+        .object({
+          relayerId: text(LIMITS.id).optional(),
+          name: text().optional(),
+          address: text(LIMITS.id).optional(),
+          network: text(LIMITS.id).optional(),
+          paused: z.boolean().optional(),
+        })
+        .catchall(jsonValue),
+      LIMITS.settings
+    )
       .optional()
       .default({}),
-    transactionOptions: z.record(jsonValue).optional(),
+    transactionOptions: boundedRecord(jsonValue, LIMITS.settings).optional(),
   }),
   z.object({ method: z.literal('multisig') }),
 ]);
 
-const formFieldSchema = z
-  .object({
-    id: text(LIMITS.id),
-    name: text(),
-    label: text(),
-    type: identifier,
-    placeholder: text().optional(),
-    helperText: text().optional(),
-    originalParameterType: text().optional(),
-  })
-  .catchall(jsonValue);
+const formFieldSchema = withMaxKeys(
+  z
+    .object({
+      id: text(LIMITS.id),
+      name: text(),
+      label: text(),
+      type: identifier,
+      placeholder: text().optional(),
+      helperText: text().optional(),
+      originalParameterType: text().optional(),
+    })
+    .catchall(jsonValue),
+  LIMITS.settings
+);
 
-const formConfigSchema = z
-  .object({
-    id: text().optional(),
-    functionId: text(),
-    contractAddress,
-    title: text().optional(),
-    description: text().optional(),
-    fields: z.array(formFieldSchema).max(LIMITS.fields),
-    executionConfig: executionConfigSchema.optional(),
-    uiKitConfig: uiKitConfigSchema.optional(),
-  })
-  .catchall(jsonValue);
+const formConfigSchema = withMaxKeys(
+  z
+    .object({
+      id: text().optional(),
+      functionId: text(),
+      contractAddress,
+      title: text().optional(),
+      description: text().optional(),
+      fields: z.array(formFieldSchema).max(LIMITS.fields),
+      executionConfig: executionConfigSchema.optional(),
+      uiKitConfig: uiKitConfigSchema.optional(),
+    })
+    .catchall(jsonValue),
+  LIMITS.settings
+);
 
 const contractDefinitionMetadataSchema = z.object({
   fetchedFrom: text(LIMITS.url).optional(),
@@ -235,7 +279,7 @@ const recordSchema = z.object({
     }))
     .optional(),
   // Accepted so older files still import, then always dropped (see toImportedRecord).
-  contractDefinitionArtifacts: z.record(z.unknown()).optional(),
+  contractDefinitionArtifacts: boundedRecord(z.unknown(), LIMITS.settings).optional(),
   createdAt: dateLike.optional(),
   updatedAt: dateLike.optional(),
 });
@@ -265,7 +309,7 @@ export function parseContractUIExport(jsonData: string): ImportedContractUI[] {
     throw new ContractUIImportError('The file is not valid JSON.');
   }
 
-  const file = exportFileSchema.safeParse(parsed);
+  const file = exportFileSchema.safeParse(parsed, PARSE_OPTIONS);
   if (!file.success) {
     throw new ContractUIImportError(
       `This is not a Contract UI export file (${describeIssue(file.error.issues[0])}).`
@@ -276,7 +320,7 @@ export function parseContractUIExport(jsonData: string): ImportedContractUI[] {
   const records: ImportedContractUI[] = [];
 
   file.data.configurations.forEach((candidate, index) => {
-    const result = recordSchema.safeParse(candidate);
+    const result = recordSchema.safeParse(candidate, PARSE_OPTIONS);
     if (result.success) {
       records.push(toImportedRecord(result.data));
     } else {
@@ -335,12 +379,6 @@ function describeRecord(candidate: unknown, index: number): string {
   return typeof title === 'string' && title.length > 0
     ? `${label} ("${truncate(title, 60)}")`
     : label;
-}
-
-function describeIssue(issue: z.ZodIssue | undefined): string {
-  if (!issue) return 'unknown problem';
-  const path = issue.path.join('.');
-  return path ? `${path}: ${issue.message}` : issue.message;
 }
 
 function formatProblems(problems: string[]): string {
