@@ -7,6 +7,7 @@ import { NetworkServiceErrorBanner } from '@openzeppelin/ui-components';
 import { ActionBar } from '../../Common/ActionBar';
 import { STEP_INDICES } from '../constants/stepIndices';
 import {
+  isArtifactsUploadRequired,
   isTrimmedOnlyArtifacts,
   uiBuilderStoreVanilla,
   type UIBuilderState,
@@ -38,12 +39,18 @@ export function StepContractDefinition({
 }: StepContractDefinitionProps) {
   const [ignoreProxy, setIgnoreProxy] = useState(false);
 
-  const { contractState, needsContractDefinitionLoad, artifactsAreTrimmed } = useStore(
+  const {
+    contractState,
+    needsContractDefinitionLoad,
+    artifactsAreTrimmed,
+    artifactsUploadRequired,
+  } = useStore(
     uiBuilderStoreVanilla,
     useShallow((state: UIBuilderState) => ({
       contractState: state.contractState,
       needsContractDefinitionLoad: state.needsContractDefinitionLoad,
       artifactsAreTrimmed: isTrimmedOnlyArtifacts(state),
+      artifactsUploadRequired: isArtifactsUploadRequired(state),
     }))
   );
 
@@ -174,8 +181,11 @@ export function StepContractDefinition({
           />
         ))}
 
-      {/* Show banner if artifacts have been trimmed */}
-      {artifactsAreTrimmed && loadedConfigurationId && (
+      {/* Show banner if artifacts must be uploaded again (imported) or have been trimmed */}
+      {loadedConfigurationId && artifactsUploadRequired && (
+        <TrimmedArtifactsBanner adapterName={adapterName} reason="imported" />
+      )}
+      {loadedConfigurationId && !artifactsUploadRequired && artifactsAreTrimmed && (
         <TrimmedArtifactsBanner
           adapterName={adapterName}
           onViewSavedFunction={handleViewSavedFunction}

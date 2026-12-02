@@ -1,5 +1,4 @@
 import capitalize from 'lodash-es/capitalize';
-import escapeHtml from 'lodash-es/escape';
 
 import { Ecosystem, NetworkConfig, RenderFormSchema } from '@openzeppelin/ui-types';
 import type { ContractSchema } from '@openzeppelin/ui-types';
@@ -13,7 +12,9 @@ import type {
   FormComponentTemplateParams,
 } from '../codeTemplates/TemplateTypes';
 import { TemplateManager } from '../TemplateManager';
+import { assertIdentifier, toCommentText, toSingleQuotedStringContent } from './codeLiterals';
 import { TemplateProcessor } from './TemplateProcessor';
+import type { PostProcessingOptions } from './templateSubstitution';
 
 // Use the glob pattern to discover template files
 const templateFiles = import.meta.glob<string>('../codeTemplates/*.template.tsx', {
@@ -75,7 +76,10 @@ export class AppCodeGenerator {
         `NetworkConfig object for ${networkConfig.id} is missing the required 'exportConstName' property.`
       );
     }
-    const networkConfigImportName = networkConfig.exportConstName;
+    const networkConfigImportName = assertIdentifier(
+      networkConfig.exportConstName,
+      'Network config export name'
+    );
 
     // Find the function details FIRST to use for defaults
     const functionDetails = contractSchema.functions.find((fn) => fn.id === functionId);
@@ -109,34 +113,21 @@ export class AppCodeGenerator {
       adapterClassName,
       adapterPackageName,
       networkConfigImportName,
-      functionId,
+      functionIdCommentText: toCommentText(functionId),
       formConfigJSON: JSON.stringify(renderSchema, null, 2),
       contractSchemaJSON: JSON.stringify(contractSchema, null, 2),
       executionConfigJSON: executionConfig ? JSON.stringify(executionConfig, null, 2) : 'undefined',
       includeDebugMode: false,
     };
 
-    // Process the form component template
-    let processedTemplate = await this.templateProcessor.processTemplate('form-component', params);
-
-    // Apply common post-processing with form-specific options
-    const postProcessParams: Partial<FormComponentTemplateParams> = {
+    return this.renderTemplate('form-component', params, {
       adapterClassName,
       adapterPackageName,
       networkConfigImportName,
       formConfigJSON: params.formConfigJSON,
       contractSchemaJSON: params.contractSchemaJSON,
       executionConfigJSON: params.executionConfigJSON,
-    };
-    processedTemplate = await this.templateProcessor.applyCommonPostProcessing(
-      processedTemplate,
-      postProcessParams
-    );
-
-    // Format the entire code with Prettier
-    processedTemplate = await this.templateProcessor.formatFinalCode(processedTemplate);
-
-    return processedTemplate;
+    });
   }
 
   /**
@@ -239,6 +230,7 @@ export class AppCodeGenerator {
     if (!adapterPackageName || !networkConfigImportName) {
       throw new Error(`Adapter/Network details missing for ecosystem: ${ecosystem}`);
     }
+    assertIdentifier(networkConfigImportName, 'Network config export name');
 
     // Define parameters for the main template
     const params = {
@@ -247,20 +239,7 @@ export class AppCodeGenerator {
       networkConfigImportName,
     };
 
-    // Process the main template
-    let processedTemplate = await this.templateProcessor.processTemplate('main', params);
-
-    // Apply common post-processing
-    processedTemplate = await this.templateProcessor.applyCommonPostProcessing(processedTemplate, {
-      adapterClassName,
-      adapterPackageName,
-      networkConfigImportName,
-    });
-
-    // Format the code
-    processedTemplate = await this.templateProcessor.formatFinalCode(processedTemplate);
-
-    return processedTemplate;
+    return this.renderTemplate('main', params, params);
   }
 
   /**
@@ -279,26 +258,26 @@ export class AppCodeGenerator {
 
     // Create parameters for the template
     const params: AppComponentTemplateParams & Record<string, unknown> = {
-      functionId,
-      functionIdEscaped: escapeHtml(functionId),
+      functionIdStringContent: toSingleQuotedStringContent(functionId),
       currentYear: new Date().getFullYear(),
       adapterClassName,
       adapterPackageName,
     };
 
-    // Process the app component template
-    let processedTemplate = await this.templateProcessor.processTemplate('app-component', params);
+    return this.renderTemplate('app-component', params, { adapterClassName, adapterPackageName });
+  }
 
-    // Apply common post-processing
-    processedTemplate = await this.templateProcessor.applyCommonPostProcessing(processedTemplate, {
-      adapterClassName,
-      adapterPackageName,
-    });
-
-    // Format the entire code with Prettier
-    processedTemplate = await this.templateProcessor.formatFinalCode(processedTemplate);
-
-    return processedTemplate;
+  /**
+   * Fills a template in a single substitution pass (template params and
+   * post-processing values together) and formats the result with Prettier.
+   */
+  private async renderTemplate(
+    templateName: string,
+    params: Record<string, unknown>,
+    postProcessing: PostProcessingOptions
+  ): Promise<string> {
+    const code = await this.templateProcessor.processTemplate(templateName, params, postProcessing);
+    return this.templateProcessor.formatFinalCode(code);
   }
 
   /**
@@ -306,6 +285,6 @@ export class AppCodeGenerator {
    * Converts chain type to PascalCase (e.g., 'evm' -> 'EvmAdapter').
    */
   private getAdapterClassName(ecosystem: Ecosystem): string {
-    return `${capitalize(ecosystem)}Adapter`;
+    return assertIdentifier(`${capitalize(ecosystem)}Adapter`, 'Adapter class name');
   }
 }

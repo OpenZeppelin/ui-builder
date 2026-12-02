@@ -127,7 +127,6 @@ vi.mock('../../TemplateManager', async (importOriginal) => {
 // Mock TemplateProcessor instance OUTSIDE describe
 const mockTemplateProcessor = {
   processTemplate: vi.fn().mockResolvedValue('Processed Template Code'),
-  applyCommonPostProcessing: vi.fn((code) => Promise.resolve(code)),
   formatFinalCode: vi.fn((code) => Promise.resolve(code)),
 };
 
@@ -218,11 +217,19 @@ describe('AppCodeGenerator', () => {
           adapterClassName: 'EvmAdapter',
           adapterPackageName: '@openzeppelin/adapter-evm',
           networkConfigImportName: 'mockEvmNetworkConfig', // From the mock config exportConstName
-          functionId: 'testFunction',
+          functionIdCommentText: 'testFunction',
           formConfigJSON: expect.any(String),
           contractSchemaJSON: expect.any(String),
           executionConfigJSON: expect.any(String),
           includeDebugMode: false,
+        }),
+        // Post-processing values go into the same substitution pass
+        expect.objectContaining({
+          adapterClassName: 'EvmAdapter',
+          networkConfigImportName: 'mockEvmNetworkConfig',
+          formConfigJSON: expect.any(String),
+          contractSchemaJSON: expect.any(String),
+          executionConfigJSON: expect.any(String),
         })
       );
     });
@@ -371,7 +378,8 @@ describe('AppCodeGenerator', () => {
       expect(code).toBeDefined();
       expect(mockTemplateProcessor.processTemplate).toHaveBeenCalledWith(
         'main',
-        expect.objectContaining({ adapterClassName: 'EvmAdapter' })
+        expect.objectContaining({ adapterClassName: 'EvmAdapter' }),
+        expect.objectContaining({ networkConfigImportName: 'mockEvmNetworkConfig' })
       );
     });
   });
@@ -383,7 +391,8 @@ describe('AppCodeGenerator', () => {
       expect(code).toBeDefined();
       expect(mockTemplateProcessor.processTemplate).toHaveBeenCalledWith(
         'app-component',
-        expect.objectContaining({ functionId: 'testFunction' })
+        expect.objectContaining({ functionIdStringContent: 'testFunction' }),
+        expect.objectContaining({ adapterClassName: 'EvmAdapter' })
       );
     });
   });

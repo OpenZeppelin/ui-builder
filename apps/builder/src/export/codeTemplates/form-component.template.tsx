@@ -72,7 +72,7 @@ interface GeneratedFormProps {
 }
 
 /**
- * Generated Transaction Form for @@function-id@@
+ * Generated Transaction Form for @@function-id-comment-text@@
  *
  * This component renders a form for interacting with a blockchain contract.
  * It uses the shared renderer package which ensures consistent behavior

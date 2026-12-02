@@ -10,6 +10,15 @@ import * as prettierStandalone from 'prettier/standalone';
 
 import { logger } from '@openzeppelin/ui-utils';
 
+import {
+  getParamReplacements,
+  getPostProcessingReplacements,
+  removeTemplateOnlyContent,
+  repairPlaceholderImports,
+  replaceLiterals,
+  type PostProcessingOptions,
+} from './templateSubstitution';
+
 export class TemplateProcessor {
   private templates: Record<string, string> | null = null;
   private initializing: Promise<void> | null = null;
@@ -79,15 +88,22 @@ export class TemplateProcessor {
   }
 
   /**
-   * Process a template by replacing placeholders with actual values
+   * Process a template by replacing placeholders with actual values.
+   *
+   * Template-only content (template comment blocks, `@ts-expect-error` lines) is removed
+   * first. Then every `@@param-name@@` placeholder and, when `postProcessing` is given,
+   * every post-processing placeholder (see `applyCommonPostProcessing`) is replaced in a
+   * single pass, so inserted values are never re-interpreted.
    *
    * @param templateName The name of the template to process
    * @param params The parameters to inject into the template
+   * @param postProcessing Values for the class/import placeholders and JSON markers
    * @returns The processed template
    */
   public async processTemplate<T extends Record<string, unknown>>(
     templateName: string,
-    params: T
+    params: T,
+    postProcessing?: PostProcessingOptions
   ): Promise<string> {
     await this.ensureTemplatesLoaded();
 
@@ -99,170 +115,41 @@ export class TemplateProcessor {
       );
     }
 
-    // Process the template with a single unified regex to handle all placeholders
-    let processedTemplate = template;
-
-    // First pattern: Regular @@param-name@@ replacements
-    processedTemplate = processedTemplate.replace(
-      /@@([a-zA-Z0-9-]+)@@/g,
-      (_, paramName: string) => {
-        // Convert param name from kebab-case to camelCase (adapter-class-name -> adapterClassName)
-        const camelParamName = paramName.replace(/-([a-z])/g, (_: string, letter: string) =>
-          letter.toUpperCase()
-        );
-
-        // Get the value safely
-        const value = params[camelParamName];
-
-        // For objects, stringify them (without pretty-printing since Prettier will handle it)
-        if (typeof value === 'object' && value !== null) {
-          return JSON.stringify(value);
-        }
-        // For other types, convert to string
-        return String(value ?? '');
+    const structure = this.prepareStructure(template, postProcessing);
+    const replacements = getParamReplacements(structure, params);
+    if (postProcessing) {
+      for (const [placeholder, value] of getPostProcessingReplacements(postProcessing)) {
+        replacements.set(placeholder, value);
       }
-    );
-
-    // Second pattern: Handle comment-enclosed patterns like {/*@@param-name@@*/}
-    processedTemplate = processedTemplate.replace(
-      /\{\/\*@@([a-zA-Z0-9-]+)@@\*\/\}/g,
-      (_, paramName: string) => {
-        const camelParamName = paramName.replace(/-([a-z])/g, (_: string, letter: string) =>
-          letter.toUpperCase()
-        );
-        const value = params[camelParamName];
-        if (typeof value === 'object' && value !== null) {
-          return JSON.stringify(value);
-        }
-        return String(value ?? '');
-      }
-    );
-
-    // Third pattern: Handle inline comment patterns like /*@@param-name@@*/
-    processedTemplate = processedTemplate.replace(
-      /\/\*@@([a-zA-Z0-9-]+)@@\*\//g,
-      (_, paramName: string) => {
-        const camelParamName = paramName.replace(/-([a-z])/g, (_: string, letter: string) =>
-          letter.toUpperCase()
-        );
-        const value = params[camelParamName];
-        if (typeof value === 'object' && value !== null) {
-          return JSON.stringify(value);
-        }
-        return String(value ?? '');
-      }
-    );
-
-    return processedTemplate;
+    }
+    return replaceLiterals(structure, replacements);
   }
 
   /**
-   * Apply common post-processing steps to template output
+   * Apply common post-processing steps to template output: removes template-only
+   * content and replaces `NetworkConfigPlaceholder`, `AdapterPlaceholder` and the JSON
+   * insertion markers in a single pass.
    *
-   * @param processedTemplate The template that has been processed with parameters
-   * @param options Additional options for specific post-processing
+   * Generators should pass these options to `processTemplate` instead, so that all
+   * values are inserted in the same pass.
+   *
+   * @param processedTemplate The template text
+   * @param options Values for the placeholders and markers
    * @returns The post-processed template
    */
   public async applyCommonPostProcessing(
     processedTemplate: string,
-    options?: {
-      networkConfigImportName?: string;
-      adapterClassName?: string;
-      adapterPackageName?: string;
-      formConfigJSON?: string;
-      contractSchemaJSON?: string;
-      executionConfigJSON?: string;
-    }
+    options?: PostProcessingOptions
   ): Promise<string> {
-    // Process the template in a way that preserves intended spacing
+    const structure = this.prepareStructure(processedTemplate, options);
+    return replaceLiterals(structure, getPostProcessingReplacements(options ?? {}));
+  }
 
-    // Step 1: Handle template comments at the start of a line, including the newline after them
-    processedTemplate = processedTemplate.replace(
-      /^[ \t]*\/\*------------TEMPLATE COMMENT START------------\*\/[\s\S]*?\/\*------------TEMPLATE COMMENT END------------\*\/\r?\n/gm,
-      ''
-    );
-
-    // Step 2: Handle template comments in the middle of a line
-    processedTemplate = processedTemplate.replace(
-      /\/\*------------TEMPLATE COMMENT START------------\*\/[\s\S]*?\/\*------------TEMPLATE COMMENT END------------\*\//g,
-      ''
-    );
-
-    // Remove all @ts-expect-error comments - they're only needed during template development
-    processedTemplate = processedTemplate.replace(/\/\/\s*@ts-expect-error.*\n/g, '');
-
-    if (options?.networkConfigImportName) {
-      processedTemplate = processedTemplate.replace(
-        /NetworkConfigPlaceholder/g,
-        options.networkConfigImportName
-      );
-
-      // Fix any possible malformed imports caused by comment-style placeholders
-      processedTemplate = processedTemplate.replace(
-        /import\s*\{\s*\{\/\*\*\/\}\s*\}\s*from/g,
-        `import { ${options.networkConfigImportName} } from`
-      );
-    }
-
-    // Replace adapter class name placeholder
-    if (options?.adapterClassName) {
-      processedTemplate = processedTemplate.replace(
-        /AdapterPlaceholder/g, // Find placeholder class name
-        options.adapterClassName
-      );
-
-      // Fix any possible malformed imports caused by comment-style placeholders
-      processedTemplate = processedTemplate.replace(
-        /import\s*\{\s*\{\/\*\*\/\}\s*\}\s*from/g,
-        `import { ${options.adapterClassName} } from`
-      );
-    }
-
-    // If form schema JSON is provided, inject it with proper formatting using Prettier
-    if (options?.formConfigJSON) {
-      try {
-        // We can inject the JSON directly without parsing and re-stringifying
-        // Prettier will format it properly at the end
-        // Replace the return statement inside useMemo
-        processedTemplate = processedTemplate.replace(
-          /return \{\}; \/\*@@FORM_SCHEMA_JSON@@\*\//g,
-          `return ${options.formConfigJSON};`
-        );
-      } catch (error) {
-        logger.error('TemplateProcessor', 'Failed to inject form schema:', error);
-        throw error;
-      }
-    }
-
-    // Inject ContractSchema JSON if provided
-    if (options?.contractSchemaJSON) {
-      try {
-        // Replace the return statement inside useMemo
-        processedTemplate = processedTemplate.replace(
-          /return \{\}; \/\*@@CONTRACT_SCHEMA_JSON@@\*\//g,
-          `return ${options.contractSchemaJSON};`
-        );
-      } catch (error) {
-        logger.error('TemplateProcessor', 'Failed to inject contract schema:', error);
-        throw error;
-      }
-    }
-
-    // Inject execution config JSON if provided
-    if (options?.executionConfigJSON) {
-      try {
-        // Replace the return statement inside useMemo
-        processedTemplate = processedTemplate.replace(
-          /return undefined; \/\*@@EXECUTION_CONFIG_JSON@@\*\//g,
-          `return ${options.executionConfigJSON};`
-        );
-      } catch (error) {
-        logger.error('TemplateProcessor', 'Failed to inject execution config:', error);
-        throw error;
-      }
-    }
-
-    return processedTemplate;
+  /** Structural edits that must happen before any value is inserted. */
+  private prepareStructure(template: string, options?: PostProcessingOptions): string {
+    let structure = removeTemplateOnlyContent(template);
+    structure = repairPlaceholderImports(structure, options?.networkConfigImportName);
+    return repairPlaceholderImports(structure, options?.adapterClassName);
   }
 
   /**

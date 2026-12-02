@@ -46,21 +46,37 @@ const adapter = new /*@@adapter-class-name@@*/();
 const adapter = new /*EvmAdapter*/();
 ```
 
+## Values From Contracts and Configurations
+
+Function ids, titles, labels and other values come from contract definitions (including
+manually entered ABIs) and imported configurations. They must only ever reach generated
+code as data, escaped for the position they are placed in:
+
+- Inside a string literal: pass the value through `toSingleQuotedStringContent` and put the
+  placeholder between single quotes, e.g. `{'@@function-id-string-content@@'}` in JSX.
+- Inside a comment: pass the value through `toCommentText`.
+- As an identifier (class or import name): check it with `assertIdentifier`.
+- Whole objects: insert them as JSON through the `/*@@..._JSON@@*/` markers.
+
+Never place such a value directly in JSX text, an attribute or an expression. The helpers
+live in `generators/codeLiterals.ts`.
+
 ## Template Processing Pipeline
 
-The AppCodeGenerator processes templates in a two-phase approach:
+`TemplateProcessor.processTemplate(name, params, postProcessing)` renders a template in
+two steps:
 
-### 1. Initial Processing (`processTemplate` method):
+1. **Structure first**: template comment blocks and `@ts-expect-error` lines are removed
+   while the template still contains only template text.
+2. **One substitution pass**: every `@@param-name@@` placeholder (kebab-case names are
+   looked up as camelCase params) and, when `postProcessing` is given, every
+   post-processing placeholder (`NetworkConfigPlaceholder`, `AdapterPlaceholder`, the
+   `/*@@..._JSON@@*/` markers) is replaced in a single pass with a function replacer.
 
-- Replaces variable placeholders with values
-- Replaces comment-based placeholders while preserving comment syntax
-- Converts kebab-case parameters to camelCase for lookup
-
-### 2. Post-Processing (`applyCommonPostProcessing` method):
-
-- Removes template-specific comments between designated markers
-- Removes `@ts-expect-error` comments
-- Applies template-specific transformations as needed
+Because values are inserted last and only once, inserted text is never re-scanned:
+`$&`-style replacement patterns and strings that look like placeholders stay literal.
+Generators call `formatFinalCode` on the result. `applyCommonPostProcessing` runs the
+post-processing part on its own and is kept for standalone use.
 
 This approach ensures templates remain valid TypeScript during development while producing clean, functional code when generated.
 
@@ -116,7 +132,7 @@ Each template has specific parameters defined in `TemplateTypes.ts`:
 
 ### `AppComponentTemplateParams`
 
-- `functionId`: The function ID (e.g., 'transferTokens').
+- `functionIdStringContent`: The function ID escaped for a single-quoted string literal.
 - `currentYear`: The current year for copyright notices.
 - `adapterClassName`: (Passed for common post-processing).
 - `adapterPackageName`: (Passed for common post-processing).
@@ -126,7 +142,7 @@ Each template has specific parameters defined in `TemplateTypes.ts`:
 - `adapterClassName`: The class name of the adapter.
 - `adapterPackageName`: The npm package name for the adapter.
 - `ecosystem`: The ecosystem (e.g., 'evm').
-- `functionId`: The function ID.
+- `functionIdCommentText`: The function ID made safe for a block comment.
 - `formConfigJSON`: The generated `RenderFormSchema` as a JSON string.
 - `executionConfigJSON`: The selected execution config as a JSON string or 'undefined'.
 - `includeDebugMode`: Optional flag to include debug mode.
@@ -164,7 +180,8 @@ The `processTemplate` method uses a simple `@@variable-name@@` syntax. The `Temp
 - `chain-name`: e.g., `Ethereum`
 - `default-network-json`: JSON string of the default `NetworkConfig` for the selected chain.
 - `ecosystem-identifier`: e.g., `evm`
-- `function-id`: The unique ID of the function the form is for.
+- `function-id-string-content`: The function ID, escaped for a single-quoted string literal.
+- `function-id-comment-text`: The function ID, made safe for a block comment.
 - `app-title`: Title for the generated application.
 
 ### Post-Processing Injections (`applyCommonPostProcessing`)

@@ -4,6 +4,8 @@
  *
  * Uses a template syntax that's compatible with TypeScript and Prettier:
  * - "@@param-name@@" - Template variable markers (consistent across all templates)
+ * - The function id comes from contract definitions and imported configs, so it is
+ *   only ever placed inside a string literal, never as raw JSX text.
  */
 /*------------TEMPLATE COMMENT END------------*/
 import { useEffect, useMemo, useState } from 'react';
@@ -47,7 +49,7 @@ export function App() {
             <img src="/OZ-Logo-BlackBG.svg" alt="OpenZeppelin Logo" className="h-6 w-auto" />
             <div className="h-5 border-l border-gray-300 mx-1"></div>
             <div>
-              <h1 className="text-base font-medium">@@function-id-escaped@@</h1>
+              <h1 className="text-base font-medium">{'@@function-id-string-content@@'}</h1>
               <p className="text-xs text-muted-foreground">
                 Form for interacting with blockchain contracts
               </p>

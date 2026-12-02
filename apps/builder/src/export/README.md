@@ -94,8 +94,8 @@ Templates use a consistent placeholder syntax:
 Example:
 
 ```tsx
-// Title with regular placeholder
-<h2>Transaction Form for @@function-id@@</h2>
+// Contract-provided text goes inside an escaped string literal (see codeTemplates/README.md)
+<h2>{'@@function-id-string-content@@'}</h2>
 
 // JSX placeholder for React component
 import { {/*@@adapter-class-name@@*/} } from '../adapters/@@ecosystem@@/adapter';

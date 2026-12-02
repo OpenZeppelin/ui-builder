@@ -65,6 +65,10 @@ export interface UIBuilderState {
 
   // UI-only flag: true if loaded config contains only a trimmed ZIP (no original)
   isTrimmedArtifactsLoaded: boolean;
+
+  // True when the loaded config came from an import that removed its contract
+  // artifacts: the user must upload them again before the contract can load.
+  requiresArtifactsUpload: boolean;
 }
 
 // For clarity, we can define actions separately from the state.
@@ -92,6 +96,7 @@ export interface UIBuilderActions {
       contractDefinitionSource?: 'fetched' | 'manual';
       contractDefinitionMetadata?: ContractDefinitionMetadata;
       contractDefinitionArtifacts?: Record<string, unknown>;
+      contractArtifactsRemovedOnImport?: boolean;
     }
   ) => void;
   setManualContractDefinition: (definition: string) => void;
@@ -145,6 +150,7 @@ const initialState: UIBuilderState = {
   loadedConfigurationId: null,
   isInNewUIMode: false,
   isTrimmedArtifactsLoaded: false,
+  requiresArtifactsUpload: false,
 };
 
 export const uiBuilderStoreVanilla = createStore<UIBuilderState & UIBuilderActions>()(
@@ -170,6 +176,7 @@ export const uiBuilderStoreVanilla = createStore<UIBuilderState & UIBuilderActio
           ...resetState,
           contractState: initialContractState,
           pendingNetworkId: null,
+          requiresArtifactsUpload: false,
         };
       }
 
@@ -220,6 +227,7 @@ export const uiBuilderStoreVanilla = createStore<UIBuilderState & UIBuilderActio
         contractDefinitionSource?: 'fetched' | 'manual';
         contractDefinitionMetadata?: ContractDefinitionMetadata;
         contractDefinitionArtifacts?: Record<string, unknown>;
+        contractArtifactsRemovedOnImport?: boolean;
       }
     ) => {
       const determineStepFromSavedConfig = (config: typeof savedConfig): number => {
@@ -250,6 +258,16 @@ export const uiBuilderStoreVanilla = createStore<UIBuilderState & UIBuilderActio
         targetStepIndex = savedConfig.functionId
           ? STEP_INDICES.FORM_CUSTOMIZATION
           : STEP_INDICES.CONTRACT_DEFINITION;
+      }
+
+      // Imported configs never carry contract artifacts. Until the user uploads them
+      // again, the contract cannot load, so start at the contract step. The saved
+      // function and form setup stay in state and apply once the contract loads.
+      const requiresArtifactsUpload =
+        savedConfig.contractArtifactsRemovedOnImport === true &&
+        !hasArtifactZip(savedConfig.contractDefinitionArtifacts);
+      if (requiresArtifactsUpload) {
+        targetStepIndex = STEP_INDICES.CONTRACT_DEFINITION;
       }
 
       if (savedConfig.contractAddress && savedConfig.networkId) {
@@ -322,6 +340,8 @@ export const uiBuilderStoreVanilla = createStore<UIBuilderState & UIBuilderActio
         currentStepIndex: targetStepIndex,
         isExecutionStepValid: !!savedConfig.executionConfig,
         needsContractDefinitionLoad: (() => {
+          // Wait for the upload; the contract step requests the load once inputs are complete.
+          if (requiresArtifactsUpload) return false;
           if (!!savedConfig.contractDefinition) return true;
           const a = savedConfig.contractDefinitionArtifacts as Record<string, unknown> | undefined;
           if (!a) return false;
@@ -340,6 +360,7 @@ export const uiBuilderStoreVanilla = createStore<UIBuilderState & UIBuilderActio
           (savedConfig.contractDefinitionArtifacts as Record<string, unknown>).trimmedZipBase64 &&
           !(savedConfig.contractDefinitionArtifacts as Record<string, unknown>).originalZipData
         ),
+        requiresArtifactsUpload,
       });
     },
 
@@ -484,6 +505,18 @@ const subscribeWithSelector = <T>(
   return unsub;
 };
 
+/** True when saved artifacts include a contract ZIP (original or trimmed). */
+function hasArtifactZip(artifacts: Record<string, unknown> | undefined): boolean {
+  return !!artifacts && (!!artifacts.originalZipData || !!artifacts.trimmedZipBase64);
+}
+
+/**
+ * True while an imported config is waiting for its contract artifacts to be
+ * uploaded again (they are never imported). Clears once the contract loads.
+ */
+export const isArtifactsUploadRequired = (state: UIBuilderState): boolean =>
+  state.requiresArtifactsUpload && !state.contractState.schema;
+
 // Helper to detect if artifacts are trimmed-only (no original ZIP available)
 export const isTrimmedOnlyArtifacts = (state: UIBuilderState): boolean => {
   const artifacts = state.contractState.contractDefinitionArtifacts;
@@ -498,6 +531,7 @@ export const uiBuilderStore = {
   subscribe,
   subscribeWithSelector,
   isTrimmedOnlyArtifacts,
+  isArtifactsUploadRequired,
   setInitialState: uiBuilderStoreVanilla.getState().setInitialState,
   updateState: uiBuilderStoreVanilla.getState().updateState,
   resetDownstreamSteps: uiBuilderStoreVanilla.getState().resetDownstreamSteps,

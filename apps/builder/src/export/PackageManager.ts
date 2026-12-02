@@ -39,6 +39,8 @@ import type { RendererConfig } from '@openzeppelin/ui-renderer';
 import { Ecosystem, UiKitConfiguration } from '@openzeppelin/ui-types';
 import { logger } from '@openzeppelin/ui-utils';
 
+import { toPackageName } from './generators/codeLiterals';
+
 import { adapterPackageMap } from '../core/ecosystemManager';
 import type { ExportOptions } from '../core/types/ExportTypes';
 import type { BuilderFormConfig } from '../core/types/FormTypes';
@@ -408,8 +410,12 @@ export class PackageManager {
         delete packageJson.devDependencies;
       }
 
-      // Set package name and description (convert functionId to lowercase for name)
-      packageJson.name = options.projectName || `${functionId.toLowerCase()}-form`;
+      // Set package name and description. The name is derived from free text (the
+      // function id comes from the contract definition), so reduce it to a valid npm name.
+      packageJson.name = toPackageName(
+        options.projectName || `${functionId}-form`,
+        'exported-form'
+      );
 
       // Use custom description if provided, otherwise use the default format
       packageJson.description = options.description || `Transaction form for ${functionId}`;

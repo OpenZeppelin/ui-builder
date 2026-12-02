@@ -27,9 +27,9 @@ export interface FormComponentTemplateParams extends BaseTemplateParams {
   adapterPackageName: string;
 
   /**
-   * The function ID (e.g., 'transferTokens')
+   * The function ID made safe for a block comment (see `toCommentText`)
    */
-  functionId: string;
+  functionIdCommentText: string;
 
   /**
    * The form configuration as a JSON string
@@ -63,14 +63,10 @@ export interface FormComponentTemplateParams extends BaseTemplateParams {
  */
 export interface AppComponentTemplateParams extends BaseTemplateParams {
   /**
-   * The function ID (e.g., 'transferTokens')
+   * The function ID escaped for use inside a single-quoted string literal
+   * (see `toSingleQuotedStringContent`)
    */
-  functionId: string;
-
-  /**
-   * HTML-escaped function ID safe for JSX text nodes
-   */
-  functionIdEscaped?: string;
+  functionIdStringContent: string;
 
   /**
    * The current year for copyright notices

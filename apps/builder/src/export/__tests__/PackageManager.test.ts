@@ -334,6 +334,22 @@ describe('PackageManager', () => {
       expect(result.description).toBe('Transaction form for testFunction');
     });
 
+    it('should derive a valid npm name from a function id with special characters', async () => {
+      const functionId = `Transfer "x" {y} */ 送金`;
+
+      const updated = await packageManager.updatePackageJson(
+        basePackageJson,
+        createMinimalFormConfig(),
+        'evm',
+        functionId
+      );
+
+      const result = JSON.parse(updated);
+      expect(result.name).toBe('transfer-x-y-form');
+      // The description is plain JSON data and keeps the original text.
+      expect(result.description).toBe(`Transaction form for ${functionId}`);
+    });
+
     it('should respect custom name and description from options', async () => {
       const formConfig = createMinimalFormConfig();
 
