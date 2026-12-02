@@ -76,18 +76,33 @@ RUN --mount=type=secret,id=etherscan_api_key \
         fi && \
         pnpm build'
 
-# Runtime stage - using a slim image for a smaller footprint
-FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS runner
+# Static file server for the runtime stage: 'serve', installed with npm ci from the
+# lockfile in docker/serve, so every package is pinned by version and integrity hash.
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS server
+
+WORKDIR /server
+COPY docker/serve/package.json docker/serve/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+
+# Runtime stage: Alpine node image, trimmed to what serving the static build needs
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
 
 # Set NODE_ENV to production for the final runtime image
 ENV NODE_ENV=production
 
 WORKDIR /builder
 
-# Install 'serve' to run the static application, then remove npm itself:
-# the runtime only needs node and serve, and npm's bundled dependencies
-# are what the image scanner flags.
-RUN npm install -g serve && npm cache clean --force && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# The runtime only needs node, a shell and serve. Remove the package managers
+# (apk with its openssl and zlib, npm, corepack, yarn) and busybox's TLS helper:
+# node does not link them, and they are what the image scanner flags.
+RUN apk del --no-cache apk-tools ssl_client && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
+# Install 'serve' from the server stage and put its binary on PATH
+COPY --from=server /server/node_modules /opt/server/node_modules
+ENV PATH=/opt/server/node_modules/.bin:$PATH
 
 # Copy the built application from the builder stage
 COPY --from=builder /builder/apps/builder/dist ./dist
@@ -96,4 +111,4 @@ COPY --from=builder /builder/apps/builder/dist ./dist
 EXPOSE 3000
 
 # Start the server to serve the static files from the 'dist' folder
-CMD ["serve", "-s", "dist", "-l", "3000"] 
+CMD ["serve", "-s", "dist", "-l", "3000"]
