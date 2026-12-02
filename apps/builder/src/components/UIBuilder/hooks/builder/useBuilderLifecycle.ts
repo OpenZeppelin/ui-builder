@@ -17,6 +17,7 @@ import { BuilderFormConfig } from '@/core/types/FormTypes';
 import { useBuilderAnalytics } from '@/hooks/useBuilderAnalytics';
 
 import { contractUIStorage } from '../../../../storage';
+import { wereArtifactsRemovedOnImport } from '../../../../storage/contractUIImport';
 import { uiBuilderStore } from '../uiBuilderStore';
 
 // Global lock to prevent multiple page initializations
@@ -100,6 +101,7 @@ export function useBuilderLifecycle(
           contractDefinitionSource: savedUI.contractDefinitionSource,
           contractDefinitionMetadata: savedUI.contractDefinitionMetadata,
           contractDefinitionArtifacts: savedUI.contractDefinitionArtifacts,
+          contractArtifactsRemovedOnImport: wereArtifactsRemovedOnImport(savedUI),
         });
 
         // Set the active network to trigger wallet connection and network switch

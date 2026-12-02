@@ -2,6 +2,7 @@ import { EntityStorage } from '@openzeppelin/ui-storage';
 import type { ContractDefinitionMetadata } from '@openzeppelin/ui-types';
 import { generateId, logger } from '@openzeppelin/ui-utils';
 
+import { ContractUIImportError, parseContractUIExport } from './contractUIImport';
 import { db } from './database';
 import type { ContractUIExportData, ContractUIRecord } from './types';
 
@@ -72,35 +73,29 @@ export class ContractUIStorage extends EntityStorage<ContractUIRecord> {
     }
   }
 
+  /**
+   * Imports configurations from an export file.
+   *
+   * Every record is validated first and the import is all-or-nothing. Contract
+   * definition artifacts are not imported (see `parseContractUIExport`).
+   *
+   * @throws ContractUIImportError with a user-facing message when the file is invalid.
+   */
   async import(jsonData: string): Promise<string[]> {
     try {
-      const data = JSON.parse(jsonData) as ContractUIExportData;
-
-      // Validate export format
-      if (!data.version || !data.configurations || !Array.isArray(data.configurations)) {
-        throw new Error('Invalid export format');
-      }
-
-      const meaningfulConfigurations = data.configurations.filter(
+      const meaningfulConfigurations = parseContractUIExport(jsonData).filter(
         (config) => !this.isEmptyRecord(config)
       );
 
       if (meaningfulConfigurations.length === 0) {
-        throw new Error('No meaningful configurations found to import');
+        throw new ContractUIImportError('No configurations with content were found to import.');
       }
 
-      const recordsToImport: ContractUIRecord[] = meaningfulConfigurations.map((config) => {
-        // Generate new ID but preserve original timestamps
-        const { id: _originalId, ...configWithTimestamps } = config;
-
-        return {
-          ...configWithTimestamps,
-          id: generateId(),
-          // Preserve original timestamps and ensure they are Date objects
-          createdAt: config.createdAt ? new Date(config.createdAt) : new Date(),
-          updatedAt: config.updatedAt ? new Date(config.updatedAt) : new Date(),
-        };
-      });
+      // Imported records get new ids; their original timestamps are preserved.
+      const recordsToImport: ContractUIRecord[] = meaningfulConfigurations.map((config) => ({
+        ...config,
+        id: generateId(),
+      }));
 
       // Use bulkAdd for efficient batch insertion.
       // Note: bulkAdd does not trigger 'creating' hooks, which is desired here
@@ -112,6 +107,9 @@ export class ContractUIStorage extends EntityStorage<ContractUIRecord> {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error('Failed to import Contract UIs', errorMessage);
+      if (error instanceof ContractUIImportError) {
+        throw error;
+      }
       throw new Error('Failed to import configurations');
     }
   }
@@ -120,7 +118,9 @@ export class ContractUIStorage extends EntityStorage<ContractUIRecord> {
    * Checks if a record is considered "empty".
    * A record is empty if it lacks critical configuration data AND has not been manually renamed.
    */
-  isEmptyRecord(record: ContractUIRecord): boolean {
+  isEmptyRecord(
+    record: Pick<ContractUIRecord, 'metadata' | 'contractAddress' | 'functionId' | 'formConfig'>
+  ): boolean {
     if (record.metadata?.isManuallyRenamed === true) {
       return false;
     }
