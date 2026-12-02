@@ -63,19 +63,20 @@ live in `generators/codeLiterals.ts`.
 
 ## Template Processing Pipeline
 
-The AppCodeGenerator processes templates in a two-phase approach:
+`TemplateProcessor.processTemplate(name, params, postProcessing)` renders a template in
+two steps:
 
-### 1. Initial Processing (`processTemplate` method):
+1. **Structure first**: template comment blocks and `@ts-expect-error` lines are removed
+   while the template still contains only template text.
+2. **One substitution pass**: every `@@param-name@@` placeholder (kebab-case names are
+   looked up as camelCase params) and, when `postProcessing` is given, every
+   post-processing placeholder (`NetworkConfigPlaceholder`, `AdapterPlaceholder`, the
+   `/*@@..._JSON@@*/` markers) is replaced in a single pass with a function replacer.
 
-- Replaces variable placeholders with values
-- Replaces comment-based placeholders while preserving comment syntax
-- Converts kebab-case parameters to camelCase for lookup
-
-### 2. Post-Processing (`applyCommonPostProcessing` method):
-
-- Removes template-specific comments between designated markers
-- Removes `@ts-expect-error` comments
-- Applies template-specific transformations as needed
+Because values are inserted last and only once, inserted text is never re-scanned:
+`$&`-style replacement patterns and strings that look like placeholders stay literal.
+Generators call `formatFinalCode` on the result. `applyCommonPostProcessing` runs the
+post-processing part on its own and is kept for standalone use.
 
 This approach ensures templates remain valid TypeScript during development while producing clean, functional code when generated.
 

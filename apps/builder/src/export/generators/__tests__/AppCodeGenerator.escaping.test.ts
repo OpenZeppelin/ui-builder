@@ -37,6 +37,23 @@ const TRICKY_FUNCTION_IDS: Array<[string, string]> = [
   ['template literal syntax', 'fn`${value}`'],
   ['line breaks', `first\nsecond\r\nthird${LINE_SEPARATOR}fourth`],
   ['unicode', 'überweisen_送金_🚀'],
+  ['replacement patterns', "a $& b $' c $` d $$ e $1"],
+  [
+    'placeholder-looking text',
+    'x @@adapter-class-name@@ AdapterPlaceholder NetworkConfigPlaceholder return {}; /*@@CONTRACT_SCHEMA_JSON@@*/',
+  ],
+  ['a ts-expect-error comment', 'fn // @ts-expect-error rest of line'],
+];
+
+/** Text placed in every user-editable string of the form and contract schema. */
+const TRICKY_TEXTS: Array<[string, string]> = [
+  ['replacement patterns', "T $& | $' | $` | $$ | $1 end"],
+  ['an insertion marker', 'H return undefined; /*@@EXECUTION_CONFIG_JSON@@*/ E'],
+  ['the form schema marker', 'return {}; /*@@FORM_SCHEMA_JSON@@*/'],
+  ['a template placeholder', '@@function-id-comment-text@@ and AdapterPlaceholder'],
+  ['a block comment terminator and braces', '*/ {x} /* `${y}`'],
+  ['quotes and backslashes', `it's "quoted" \\ \\n`],
+  ['unicode and line breaks', `送金 🚀\nnext${LINE_SEPARATOR}line`],
 ];
 
 describe('AppCodeGenerator escaping of contract-provided values', () => {
@@ -80,6 +97,39 @@ describe('AppCodeGenerator escaping of contract-provided values', () => {
         expect(getCodeShape(code)).toBe(baselineFormShape);
       }
     );
+  });
+
+  describe('form and contract text', () => {
+    it.each(TRICKY_TEXTS)('keeps %s as literal text in every field', async (_, text) => {
+      const formConfig = createMinimalFormConfig('transfer');
+      formConfig.title = `title ${text}`;
+      formConfig.description = `description ${text}`;
+      formConfig.fields[0].label = `label ${text}`;
+      formConfig.fields[0].helperText = `helper ${text}`;
+      formConfig.fields[0].placeholder = `placeholder ${text}`;
+      const contractSchema = createMinimalContractSchema('transfer', 'evm');
+      contractSchema.name = `contract ${text}`;
+
+      const code = await generator.generateFormComponent(
+        formConfig,
+        contractSchema,
+        networkConfig,
+        'transfer'
+      );
+
+      expect(getSyntaxErrors(code)).toEqual([]);
+      expect(getStringLiterals(code)).toEqual(
+        expect.arrayContaining([
+          `title ${text}`,
+          `description ${text}`,
+          `label ${text}`,
+          `helper ${text}`,
+          `placeholder ${text}`,
+          `contract ${text}`,
+        ])
+      );
+      expect(getCodeShape(code)).toBe(baselineFormShape);
+    });
   });
 
   describe('identifiers', () => {

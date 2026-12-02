@@ -238,9 +238,10 @@ export class TemplateManager {
 
     // Example: Custom README content
     if (options.description && files['README.md']) {
+      const description = options.description;
       files['README.md'] = files['README.md'].replace(
         /{{\s*PROJECT_DESCRIPTION\s*}}/g,
-        options.description
+        () => description
       );
     }
 

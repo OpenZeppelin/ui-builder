@@ -14,6 +14,7 @@ import type {
 import { TemplateManager } from '../TemplateManager';
 import { assertIdentifier, toCommentText, toSingleQuotedStringContent } from './codeLiterals';
 import { TemplateProcessor } from './TemplateProcessor';
+import type { PostProcessingOptions } from './templateSubstitution';
 
 // Use the glob pattern to discover template files
 const templateFiles = import.meta.glob<string>('../codeTemplates/*.template.tsx', {
@@ -119,27 +120,14 @@ export class AppCodeGenerator {
       includeDebugMode: false,
     };
 
-    // Process the form component template
-    let processedTemplate = await this.templateProcessor.processTemplate('form-component', params);
-
-    // Apply common post-processing with form-specific options
-    const postProcessParams: Partial<FormComponentTemplateParams> = {
+    return this.renderTemplate('form-component', params, {
       adapterClassName,
       adapterPackageName,
       networkConfigImportName,
       formConfigJSON: params.formConfigJSON,
       contractSchemaJSON: params.contractSchemaJSON,
       executionConfigJSON: params.executionConfigJSON,
-    };
-    processedTemplate = await this.templateProcessor.applyCommonPostProcessing(
-      processedTemplate,
-      postProcessParams
-    );
-
-    // Format the entire code with Prettier
-    processedTemplate = await this.templateProcessor.formatFinalCode(processedTemplate);
-
-    return processedTemplate;
+    });
   }
 
   /**
@@ -251,20 +239,7 @@ export class AppCodeGenerator {
       networkConfigImportName,
     };
 
-    // Process the main template
-    let processedTemplate = await this.templateProcessor.processTemplate('main', params);
-
-    // Apply common post-processing
-    processedTemplate = await this.templateProcessor.applyCommonPostProcessing(processedTemplate, {
-      adapterClassName,
-      adapterPackageName,
-      networkConfigImportName,
-    });
-
-    // Format the code
-    processedTemplate = await this.templateProcessor.formatFinalCode(processedTemplate);
-
-    return processedTemplate;
+    return this.renderTemplate('main', params, params);
   }
 
   /**
@@ -289,19 +264,20 @@ export class AppCodeGenerator {
       adapterPackageName,
     };
 
-    // Process the app component template
-    let processedTemplate = await this.templateProcessor.processTemplate('app-component', params);
+    return this.renderTemplate('app-component', params, { adapterClassName, adapterPackageName });
+  }
 
-    // Apply common post-processing
-    processedTemplate = await this.templateProcessor.applyCommonPostProcessing(processedTemplate, {
-      adapterClassName,
-      adapterPackageName,
-    });
-
-    // Format the entire code with Prettier
-    processedTemplate = await this.templateProcessor.formatFinalCode(processedTemplate);
-
-    return processedTemplate;
+  /**
+   * Fills a template in a single substitution pass (template params and
+   * post-processing values together) and formats the result with Prettier.
+   */
+  private async renderTemplate(
+    templateName: string,
+    params: Record<string, unknown>,
+    postProcessing: PostProcessingOptions
+  ): Promise<string> {
+    const code = await this.templateProcessor.processTemplate(templateName, params, postProcessing);
+    return this.templateProcessor.formatFinalCode(code);
   }
 
   /**

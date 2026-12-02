@@ -39,11 +39,13 @@ export function getStringLiterals(code: string): string[] {
 
 /**
  * A structural fingerprint of the code: the kind of every node, in order.
- * Two generations that differ only in string contents and comments have the same shape.
+ * Two generations that differ only in string contents, comments and formatting have the
+ * same shape (whitespace-only JSX text from line wrapping is ignored).
  */
 export function getCodeShape(code: string): string {
   const kinds: string[] = [];
   const visit = (node: ts.Node) => {
+    if (ts.isJsxText(node) && node.containsOnlyTriviaWhiteSpaces) return;
     kinds.push(ts.SyntaxKind[node.kind]);
     ts.forEachChild(node, visit);
   };

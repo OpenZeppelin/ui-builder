@@ -14,6 +14,7 @@ import type { BuilderRuntime } from '@/core/runtimeAdapter';
 // Lazy import types for dependency management
 import type { AppCodeGenerator } from './generators/AppCodeGenerator';
 import type { TemplateProcessor } from './generators/TemplateProcessor';
+import { replaceMarker } from './generators/templateSubstitution';
 
 import { getEcosystemDefinition, getRuntime } from '../core/ecosystemManager';
 import type { ExportOptions, ExportResult } from '../core/types/ExportTypes';
@@ -317,7 +318,9 @@ export class AppExportSystem {
     // Inject imports at the designated marker
     if (bootstrapInfo.imports.length > 0) {
       const importsStr = '\n' + bootstrapInfo.imports.join('\n');
-      content = content.replace(
+      // Bootstrap code can embed config values; insert it verbatim (no `$` patterns).
+      content = replaceMarker(
+        content,
         /\/\*@@ADAPTER_BOOTSTRAP_IMPORTS_INJECTION_POINT@@\*\//,
         importsStr
       );
@@ -329,7 +332,11 @@ export class AppExportSystem {
     // Inject initialization code at the designated marker
     if (bootstrapInfo.initAfterAdapterConstruct) {
       const initCode = '\n    ' + bootstrapInfo.initAfterAdapterConstruct;
-      content = content.replace(/\/\*@@ADAPTER_BOOTSTRAP_CODE_INJECTION_POINT@@\*\//, initCode);
+      content = replaceMarker(
+        content,
+        /\/\*@@ADAPTER_BOOTSTRAP_CODE_INJECTION_POINT@@\*\//,
+        initCode
+      );
     } else {
       // Remove the marker if no initialization code
       content = content.replace(/\s*\/\*@@ADAPTER_BOOTSTRAP_CODE_INJECTION_POINT@@\*\//, '');
