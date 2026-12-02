@@ -16,6 +16,6 @@ export const packageVersions = {
   '@openzeppelin/ui-storage': '1.2.5',
   '@openzeppelin/ui-types': '3.6.0',
   '@openzeppelin/ui-components': '3.14.0',
-  '@openzeppelin/ui-utils': '4.0.1',
+  '@openzeppelin/ui-utils': '4.0.2',
   '@openzeppelin/ui-styles': '1.2.1',
 };
