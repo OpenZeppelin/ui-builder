@@ -107,8 +107,18 @@ ENV PATH=/opt/server/node_modules/.bin:$PATH
 # Copy the built application from the builder stage
 COPY --from=builder /builder/apps/builder/dist ./dist
 
+# serve config, read with --config. Only paths without a dot (app routes) fall back to
+# index.html; a missing file, such as an old or new /assets/*.js during a rolling deploy,
+# gets a 404 instead of index.html with 200, which the CDN would cache as JavaScript.
+# index.html and the public files are sent with no-cache, hashed /assets/* with a one-year
+# immutable cache, and the 404 page with no-store. serve matches header rules against the
+# file it sends, so a 404 only avoids the /assets/* rule when 404.html exists in dist.
+COPY docker/serve/serve.json /opt/server/serve.json
+COPY docker/serve/404.html ./dist/404.html
+
 # Expose the port the app will run on
 EXPOSE 3000
 
-# Start the server to serve the static files from the 'dist' folder
-CMD ["serve", "-s", "dist", "-l", "3000"]
+# Start the server to serve the static files from the 'dist' folder. No -s (--single): it
+# rewrites every missing path, files included, to index.html
+CMD ["serve", "dist", "-l", "3000", "--config", "/opt/server/serve.json"]
