@@ -205,11 +205,15 @@ describe('Versioning Safety Guard', () => {
   });
 
   describe('Builder release-channel resolution (published adapters)', () => {
-    it('uses npm rc dist-tag for staging when versions.ts holds a stable semver', async () => {
+    /** Exports an EVM app with `managedVersion` recorded for its adapter in versions.ts. */
+    async function exportedAdapterVersion(
+      managedVersion: string,
+      env: 'local' | 'staging' | 'production'
+    ): Promise<string> {
       const versionsModule = await import('../versions');
       const original = { ...versionsModule.packageVersions };
       const testAdapter = adapterPackageMap['evm'];
-      (versionsModule.packageVersions as Record<string, string>)[testAdapter] = '1.2.3';
+      (versionsModule.packageVersions as Record<string, string>)[testAdapter] = managedVersion;
 
       try {
         const packageManager = new PackageManager(mockRendererConfig);
@@ -218,41 +222,36 @@ describe('Versioning Safety Guard', () => {
           minimalFormConfig,
           'evm',
           'testFunction',
-          { env: 'staging' }
+          { env }
         );
-        const deps = JSON.parse(updated).dependencies || {};
-        expect(deps[testAdapter]).toBe('rc');
+        return (JSON.parse(updated).dependencies || {})[testAdapter];
       } finally {
         Object.assign(versionsModule.packageVersions, original);
       }
-    });
+    }
 
-    it('uses caret stable range in production when versions.ts holds a plain semver', async () => {
-      const versionsModule = await import('../versions');
-      const original = { ...versionsModule.packageVersions };
-      const testAdapter = adapterPackageMap['evm'];
-      (versionsModule.packageVersions as Record<string, string>)[testAdapter] = '1.2.3';
-
-      try {
-        const packageManager = new PackageManager(mockRendererConfig);
-        const updated = await packageManager.updatePackageJson(
-          basePackageJson,
-          minimalFormConfig,
-          'evm',
-          'testFunction',
-          { env: 'production' }
-        );
-        const deps = JSON.parse(updated).dependencies || {};
-        expect(deps[testAdapter]).toBe('^1.2.3');
-      } finally {
-        Object.assign(versionsModule.packageVersions, original);
+    it.each([
+      { env: 'staging', managed: '1.2.3', expected: '^1.2.3' },
+      { env: 'staging', managed: '2.0.0-rc.1', expected: '2.0.0-rc.1' },
+      { env: 'production', managed: '1.2.3', expected: '^1.2.3' },
+      { env: 'production', managed: '2.0.0-rc.1', expected: '^2.0.0-rc.1' },
+      { env: 'local', managed: '1.2.3', expected: 'workspace:*' },
+    ] as const)(
+      'pins $expected in $env when versions.ts holds $managed',
+      async ({ env, managed, expected }) => {
+        expect(await exportedAdapterVersion(managed, env)).toBe(expected);
       }
+    );
+
+    it('never uses the rc dist-tag in staging', async () => {
+      // The `rc` dist-tag can trail the latest release, so staging must not depend on it.
+      expect(await exportedAdapterVersion('1.2.3', 'staging')).not.toBe('rc');
     });
   });
 
   describe('no workspace:* in staging exports', () => {
     it.each(DEVELOPED_ECOSYSTEMS)(
-      'should resolve %s adapter dependency to RC version in staging',
+      'should resolve %s adapter dependency to the versions.ts release in staging',
       async (ecosystem) => {
         const packageManager = new PackageManager(mockRendererConfig);
 
@@ -274,11 +273,10 @@ describe('Versioning Safety Guard', () => {
             `Must not be "workspace:*" — this will break end users.`
         ).not.toBe('workspace:*');
 
-        const rcVersionOrTag = /^(rc|\d+\.\d+\.\d+-rc(?:[-.]\d+)?)$/;
         expect(
           deps[expectedAdapter],
-          `Staging: ${ecosystem} adapter "${expectedAdapter}" should be RC version or dist-tag`
-        ).toMatch(rcVersionOrTag);
+          `Staging: ${ecosystem} adapter "${expectedAdapter}" should match the production pin`
+        ).toBe(`^${packageVersions[expectedAdapter as keyof typeof packageVersions]}`);
 
         for (const [pkg, version] of Object.entries(deps)) {
           expect(

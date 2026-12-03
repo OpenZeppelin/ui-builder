@@ -40,7 +40,8 @@ export interface TemplateOptions {
   /**
    * Target environment for dependencies
    * - 'local': Uses workspace:* dependencies for local development
-   * - 'staging': Uses RC versions for QA testing latest features
+   * - 'staging': Uses the same published versions as production, or an RC version
+   *   when versions.ts records one
    * - 'production': Uses published dependencies for production builds
    * @default 'production'
    */

@@ -6,7 +6,7 @@ import { adapterPackageMap } from '../../core/ecosystemManager';
 import type { BuilderFormConfig } from '../../core/types/FormTypes';
 import { PackageManager } from '../PackageManager';
 
-// Mock the versions module for testing RC version handling
+// Mock the versions module with fixed adapter and UI package versions
 vi.mock('../versions', async () => {
   const actual = await vi.importActual('../versions');
   return {
@@ -456,9 +456,8 @@ describe('PackageManager', () => {
       expect(result.dependencies['@openzeppelin/ui-renderer']).toMatch(/^\^/);
       expect(result.dependencies['@openzeppelin/ui-types']).toMatch(/^\^/);
 
-      // Adapter packages use RC versions for staging: accept 'rc' tag or timestamped RC
-      const rcVersionOrTag = /^(rc|\d+\.\d+\.\d+-rc(?:[-.]\d+)?)$/;
-      expect(result.dependencies['@openzeppelin/adapter-evm']).toMatch(rcVersionOrTag);
+      // Adapter packages are pinned to the versions.ts release, as in production
+      expect(result.dependencies['@openzeppelin/adapter-evm']).toBe('^0.2.0');
 
       // Verify external deps don't get -rc treatment
       expect(result.dependencies['react']).not.toMatch(/-rc$/);
@@ -489,38 +488,36 @@ describe('PackageManager', () => {
         { env: 'staging' }
       );
       const result = JSON.parse(updated);
-      const rcVersionOrTag = /^(rc|\d+\.\d+\.\d+-rc(?:[-.]\d+)?)$/;
-      expect(result.dependencies['@openzeppelin/adapter-polkadot']).toMatch(rcVersionOrTag);
+      expect(result.dependencies['@openzeppelin/adapter-polkadot']).toBe('^0.2.0');
       expect(result.dependencies['@openzeppelin/adapter-polkadot']).not.toBe('workspace:*');
     });
 
-    it('should handle already RC versions in staging environment', async () => {
-      // Test the logic by using a version string that already contains -rc
-      // NOTE: In the real staging workflow, after `pnpm update-export-versions` runs,
-      // the versions.ts file will contain actual RC versions like '0.2.1-rc.123'
-      // and the RC detection logic (managedVersion.includes('-rc')) will prevent double-rc suffixes
-      const formConfig = createMinimalFormConfig();
-      const updated = await packageManager.updatePackageJson(
-        basePackageJson,
-        formConfig,
-        'evm',
-        'testFunction',
-        { env: 'staging' }
-      );
-      const result = JSON.parse(updated);
+    it('should keep an RC version recorded in versions.ts in staging', async () => {
+      const versionsModule = await import('../versions');
+      const versions = versionsModule.packageVersions as Record<string, string>;
+      const original = versions['@openzeppelin/adapter-evm'];
+      versions['@openzeppelin/adapter-evm'] = '0.2.1-rc.1';
 
-      // UI packages from openzeppelin-ui use stable versions (no RC pipeline)
-      expect(result.dependencies['@openzeppelin/ui-renderer']).toMatch(/^\^/);
-      expect(result.dependencies['@openzeppelin/ui-types']).toMatch(/^\^/);
+      try {
+        const updated = await packageManager.updatePackageJson(
+          basePackageJson,
+          createMinimalFormConfig(),
+          'evm',
+          'testFunction',
+          { env: 'staging' }
+        );
+        const result = JSON.parse(updated);
 
-      // Adapter packages resolve to RC format (either dist-tag 'rc' or timestamped RC)
-      const rcVersionOrTag = /^(rc|\d+\.\d+\.\d+-rc(?:[-.]\d+)?)$/;
-      expect(result.dependencies['@openzeppelin/adapter-evm']).toMatch(rcVersionOrTag);
+        // UI packages from openzeppelin-ui use stable versions (no RC pipeline)
+        expect(result.dependencies['@openzeppelin/ui-renderer']).toMatch(/^\^/);
+        // The recorded RC is used exactly, so staging can try it before a release
+        expect(result.dependencies['@openzeppelin/adapter-evm']).toBe('0.2.1-rc.1');
+      } finally {
+        versions['@openzeppelin/adapter-evm'] = original;
+      }
     });
 
-    it('should verify RC detection logic works correctly', async () => {
-      // This test verifies that the RC detection logic in applyVersioningStrategy works
-      // by testing the behavior when we know the implementation details
+    it('should give staging and production the same adapter pin', async () => {
       const formConfig = createMinimalFormConfig();
 
       // Test staging environment
@@ -536,9 +533,8 @@ describe('PackageManager', () => {
       // UI packages use stable versions in staging (no RC pipeline for openzeppelin-ui)
       expect(stagingResult.dependencies['@openzeppelin/ui-renderer']).toMatch(/^\^/);
 
-      // Adapter packages use RC versions in staging
-      const rcVersionOrTag = /^(rc|\d+\.\d+\.\d+-rc(?:[-.]\d+)?)$/;
-      expect(stagingResult.dependencies['@openzeppelin/adapter-evm']).toMatch(rcVersionOrTag);
+      // Adapter packages use the versions.ts release in staging, never the rc dist-tag
+      expect(stagingResult.dependencies['@openzeppelin/adapter-evm']).toBe('^0.2.0');
 
       // Test that production doesn't get -rc
       const prodUpdated = await packageManager.updatePackageJson(
@@ -553,6 +549,9 @@ describe('PackageManager', () => {
       // Production should have ^ prefix, not -rc suffix
       expect(prodResult.dependencies['@openzeppelin/ui-renderer']).toMatch(/^\^\d+\.\d+\.\d+$/);
       expect(prodResult.dependencies['@openzeppelin/ui-renderer']).not.toMatch(/-rc/);
+      expect(prodResult.dependencies['@openzeppelin/adapter-evm']).toBe(
+        stagingResult.dependencies['@openzeppelin/adapter-evm']
+      );
     });
 
     it('should default to production environment when env is undefined', async () => {
@@ -602,10 +601,8 @@ describe('PackageManager', () => {
       const stagingResult = JSON.parse(stagingUpdated);
       // UI packages use stable versions (no RC pipeline)
       expect(stagingResult.dependencies['@openzeppelin/ui-renderer']).toMatch(/^\^/);
-      // Adapter packages use RC versions
-      expect(stagingResult.dependencies['@openzeppelin/adapter-evm']).toMatch(
-        /^(rc|\d+\.\d+\.\d+-rc(?:[-.]\d+)?)$/
-      );
+      // Adapter packages use the versions.ts release
+      expect(stagingResult.dependencies['@openzeppelin/adapter-evm']).toBe('^0.2.0');
 
       // Test production environment
       const prodUpdated = await packageManager.updatePackageJson(
