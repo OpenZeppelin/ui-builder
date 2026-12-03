@@ -1,6 +1,6 @@
 # Recipe: build and run the production Docker image
 
-The repo's `Dockerfile` builds the whole monorepo (`pnpm install --frozen-lockfile`, `pnpm build`) and serves `apps/builder/dist` with `serve -s dist -l 3000` (SPA fallback on port 3000). Use this after any change to `Dockerfile`, `.dockerignore`, `pnpm-lock.yaml`, `package.json` engines/`packageManager`, or the build scripts.
+The repo's `Dockerfile` builds the whole monorepo (`pnpm install --frozen-lockfile`, `pnpm build`) and serves `apps/builder/dist` on port 3000 with `serve dist -l 3000 --config /opt/server/serve.json` (config in `docker/serve/serve.json`): app routes fall back to `index.html` with `no-cache`, hashed `/assets/*` files get a one-year `immutable` cache, and a missing file (e.g. `/assets/x.js`) returns the 404 page with `no-store`, never `index.html`. Use this after any change to `Dockerfile`, `.dockerignore`, `pnpm-lock.yaml`, `package.json` engines/`packageManager`, or the build scripts.
 
 Proven on 2026-12-02 at 90841c045: build (about 2 minutes with warm layer cache), `/` and a deep route both 200, wizard loaded the Sepolia reference contract inside the container, cleanup removed container and image.
 
@@ -32,6 +32,7 @@ Proven on 2026-12-02 at 90841c045: build (about 2 minutes with warm layer cache)
    url=$(vub status | sed -n "s/^DOCKER_URL=//p")
    curl -s -o /dev/null -w '%{http_code}\n' "$url"                 # 200
    curl -s -o /dev/null -w '%{http_code}\n' "${url}some/deep/route"  # 200 (SPA fallback)
+   curl -s -o /dev/null -w '%{http_code}\n' "${url}assets/index-deadbeef.js"  # 404 (files never fall back)
    vub browser open "$url"
    vub browser wait --role button --name "Ethereum (EVM)" --timeout 120000
    vub browser screenshot --out docker/app.png
