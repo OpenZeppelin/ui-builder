@@ -93,8 +93,9 @@ MUST remain current when interfaces change.
 configuration supplied via `AppConfigService` (`public/app.config.json` for
 exports).
 - Exported apps use `@openzeppelin/ui-*` packages (not `ui-builder-*`); version
-strategy varies by environment: local uses `file:` for tarballs, staging uses
-RC versions, production uses stable npm versions.
+strategy varies by environment: local uses `file:` for tarballs; staging and
+production use the stable npm versions recorded in `versions.ts` (staging uses an
+RC version only when `versions.ts` records one).
 - Feature flags gate functionality according to ecosystem readiness.
 - Rationale: Ensures reliable distribution channels and prevents regressions in
 consumer-facing exports.
@@ -191,4 +192,4 @@ versioning policies.
 - CI enforces compliance; PRs violating constitutional rules MUST be corrected
 before merge.
 
-**Version**: 1.5.2 | **Ratified**: 2025-09-17 | **Last Amended**: 2026-04-02
+**Version**: 1.5.3 | **Ratified**: 2025-09-17 | **Last Amended**: 2026-12-03

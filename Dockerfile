@@ -8,7 +8,7 @@ ENV NODE_ENV=development
 
 # Accept build argument for export environment
 # - 'local': workspace:* dependencies for CLI/development
-# - 'staging': RC versions for QA testing  
+# - 'staging': same published versions as production (an RC only when versions.ts records one)
 # - 'production': stable published versions for users
 ARG VITE_EXPORT_ENV=production
 ENV VITE_EXPORT_ENV=$VITE_EXPORT_ENV

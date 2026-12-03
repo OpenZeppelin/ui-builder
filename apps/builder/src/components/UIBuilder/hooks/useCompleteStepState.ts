@@ -47,11 +47,9 @@ export function useCompleteStepState() {
 
         // Determine export environment from build-time env var
         // - 'local' for CLI/development: uses workspace:* (latest local code)
-        // - 'staging' for staging UI: uses RC versions (latest unpublished features)
+        // - 'staging' for staging UI: same published versions as production (an RC only
+        //   when versions.ts records one)
         // - 'production' for production: uses stable published package versions
-        //
-        // TRANSITION NOTE: Once packages are published to public npm,
-        // RC versions will be automatically available via standard npm install
         const exportEnv = import.meta.env.VITE_EXPORT_ENV as
           | 'local'
           | 'staging'

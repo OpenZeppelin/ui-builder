@@ -107,8 +107,6 @@ const createMinimalFormConfig = (fieldTypes: string[] = ['text']): BuilderFormCo
 });
 
 describe('PackageManager configuration loading', () => {
-  // Accept either the 'rc' dist-tag or timestamped RC variants like "0.0.0-rc-20250813180014"
-  const rcVersionOrTag = /^(rc|\d+\.\d+\.\d+-rc(?:[-.]\d+)?)$/;
   /**
    * This test suite focuses on testing the PackageManager with configurations
    * passed directly to the constructor, bypassing the dynamic loading mechanism.
@@ -184,8 +182,11 @@ describe('PackageManager configuration loading', () => {
       const result = JSON.parse(updated);
       // UI packages from openzeppelin-ui use stable versions (no RC pipeline)
       expect(result.dependencies['@openzeppelin/ui-types']).toMatch(/^\^/);
-      // Adapter packages use RC versions for staging
-      expect(result.dependencies['@openzeppelin/adapter-evm']).toMatch(rcVersionOrTag);
+      // Adapter packages are pinned to the versions.ts release, as in production
+      const { packageVersions } = await import('../versions');
+      expect(result.dependencies['@openzeppelin/adapter-evm']).toBe(
+        `^${packageVersions['@openzeppelin/adapter-evm']}`
+      );
 
       // External dependencies should remain unchanged
       expect(result.dependencies['react']).toBe('^19.0.0');
@@ -238,10 +239,12 @@ describe('PackageManager configuration loading', () => {
       expect(stagingResult.dependencies['@openzeppelin/ui-types']).toMatch(/^\^/);
       expect(prodResult.dependencies['@openzeppelin/ui-types']).toMatch(/^\^/);
 
-      // Adapters (published from openzeppelin-adapters): workspace:* local, rc staging, ^stable prod
+      // Adapters (published from openzeppelin-adapters): workspace:* local, ^stable staging/prod
       expect(localResult.dependencies['@openzeppelin/adapter-evm']).toBe('workspace:*');
-      expect(stagingResult.dependencies['@openzeppelin/adapter-evm']).toMatch(rcVersionOrTag);
       expect(prodResult.dependencies['@openzeppelin/adapter-evm']).toMatch(/^\^/);
+      expect(stagingResult.dependencies['@openzeppelin/adapter-evm']).toBe(
+        prodResult.dependencies['@openzeppelin/adapter-evm']
+      );
 
       // All should have same external dependencies
       expect(localResult.dependencies['react']).toBe('^19.0.0');

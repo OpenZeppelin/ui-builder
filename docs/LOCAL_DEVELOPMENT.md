@@ -135,11 +135,13 @@ This allows testing exported apps against local package changes before publishin
 
 ### Environment Options for Exports
 
-| Environment  | @openzeppelin/ui-\*                  | Legacy ui-builder-\* (adapters) |
-| ------------ | ------------------------------------ | ------------------------------- |
-| `local`      | `file:../openzeppelin-ui/packages/*` | `workspace:*`                   |
-| `staging`    | Stable versions (`^x.y.z`)           | RC versions or `rc` dist-tag    |
-| `production` | Stable versions (`^x.y.z`)           | Stable versions (`^x.y.z`)      |
+| Environment  | @openzeppelin/ui-\*                  | @openzeppelin/adapter-\*                                       |
+| ------------ | ------------------------------------ | -------------------------------------------------------------- |
+| `local`      | `file:../openzeppelin-ui/packages/*` | `workspace:*`                                                  |
+| `staging`    | Stable versions (`^x.y.z`)           | Stable versions (`^x.y.z`), or an RC recorded in `versions.ts` |
+| `production` | Stable versions (`^x.y.z`)           | Stable versions (`^x.y.z`)                                     |
+
+Adapter versions come from `apps/builder/src/export/versions.ts`. Staging exports do not use the npm `rc` dist-tag, which can trail the latest release.
 
 ## Adapters (openzeppelin-adapters)
 
@@ -185,7 +187,7 @@ pnpm dev:npm
 When you only need to validate a new adapter RC in staging (no Builder code change):
 
 1. Confirm the RC is on npm: `npm view @openzeppelin/adapter-evm dist-tags.rc` (see openzeppelin-adapters `docs/RUNBOOK.md`).
-2. In ui-builder, run `pnpm update-export-versions` if you need `versions.ts` to track a new stable line; staging exports still resolve adapters via the `rc` dist-tag when `versions.ts` holds plain semver.
+2. In ui-builder, run `pnpm update-export-versions` if you need `versions.ts` to track a new stable line. Apps exported from staging pin the adapter versions in `versions.ts`, so they only use an RC that is recorded there.
 3. Redeploy or rebuild the staging environment so the Builder image picks up the intended dependency lockfile or image tag.
 
 ### Defective adapter release

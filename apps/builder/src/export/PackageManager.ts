@@ -464,8 +464,8 @@ export class PackageManager {
    *
    * For @openzeppelin/adapter-* packages (published from openzeppelin-adapters):
    * - 'local': Uses workspace:* for monorepo development
-   * - 'staging': Uses RC versions or the npm `rc` dist-tag when versions.ts has stable semver
-   * - 'production': Uses stable published versions (^x.y.z) from versions.ts
+   * - 'staging'/'production': Uses the release recorded in versions.ts (^x.y.z); staging keeps
+   *   an RC version recorded there as-is (see `publishedAdapterVersion`)
    *
    * @param dependencies Original dependencies object
    * @param env The target environment ('local' | 'staging' | 'production')
@@ -528,40 +528,49 @@ export class PackageManager {
       else if (adapterPackages.has(pkgName)) {
         const managedVersion = packageVersions[pkgName as keyof typeof packageVersions] || version;
 
-        if (env === 'local') {
-          // Local development: Use workspace packages (current monorepo code)
-          updatedDependencies[pkgName] = 'workspace:*';
-        } else if (env === 'staging') {
-          // Staging: Use RC versions for testing latest features
-          // If managedVersion is already an RC version (e.g., 0.0.0-rc-20250915124300), use it
-          // Otherwise, fall back to using the 'rc' dist-tag so consumers pull the latest RC snapshot
-          if (managedVersion.includes('-rc')) {
-            updatedDependencies[pkgName] = managedVersion;
-          } else {
-            // Using the dist-tag ensures alignment with snapshot format 0.0.0-rc-YYYYMMDDHHMMSS
-            updatedDependencies[pkgName] = 'rc';
-          }
-        } else {
-          // Production: Use stable published versions
-          if (managedVersion === 'workspace:*') {
-            logger.warn(
-              'PackageManager',
-              `Adapter package "${pkgName}" has no managed version in versions.ts. ` +
-                `Falling back to 'latest' dist-tag for production.`
-            );
-            updatedDependencies[pkgName] = 'latest';
-          } else if (managedVersion.startsWith('^')) {
-            updatedDependencies[pkgName] = managedVersion;
-          } else {
-            updatedDependencies[pkgName] = `^${managedVersion}`;
-          }
-        }
+        // Local development uses the workspace packages (current monorepo code).
+        updatedDependencies[pkgName] =
+          env === 'local'
+            ? 'workspace:*'
+            : this.publishedAdapterVersion(pkgName, managedVersion, env);
       } else {
         // External packages: use as-is, but elevate known floors (e.g. viem for ENS).
         updatedDependencies[pkgName] = applyDependencyFloor(pkgName, version);
       }
     }
     return updatedDependencies;
+  }
+
+  /**
+   * Version of a published adapter package for a staging or production export.
+   *
+   * Both pin the release recorded in versions.ts (`^x.y.z`), so a staging export never
+   * ships an older adapter than a production one. Staging keeps an RC version recorded
+   * in versions.ts (e.g. `2.0.0-rc.1`) as-is, so an RC can still be tried in staging.
+   * Dist-tags such as `rc` are not used: they can trail the latest release.
+   *
+   * @param pkgName Adapter package name, for the warning below
+   * @param managedVersion Version from versions.ts, or the template's own when it has none
+   * @param env The target environment
+   * @returns The version range to write into the exported package.json
+   */
+  private publishedAdapterVersion(
+    pkgName: string,
+    managedVersion: string,
+    env: 'staging' | 'production'
+  ): string {
+    if (env === 'staging' && managedVersion.includes('-rc')) {
+      return managedVersion;
+    }
+    if (managedVersion === 'workspace:*') {
+      logger.warn(
+        'PackageManager',
+        `Adapter package "${pkgName}" has no managed version in versions.ts. ` +
+          `Falling back to 'latest' dist-tag for ${env}.`
+      );
+      return 'latest';
+    }
+    return managedVersion.startsWith('^') ? managedVersion : `^${managedVersion}`;
   }
 
   /**

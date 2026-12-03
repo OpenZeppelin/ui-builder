@@ -36,6 +36,7 @@ This document describes how **UI Builder** is built and deployed. The repository
 
 - Staging builds pass **`ADAPTER_DIST_TAG=rc`** so the Docker build can prefer adapter prereleases for QA.
 - Production builds use stable semver ranges as defined in the app and lockfile.
+- `ADAPTER_DIST_TAG` only affects the Builder image itself. Apps exported from staging and production pin the same adapter versions from `apps/builder/src/export/versions.ts`.
 
 ---
 
