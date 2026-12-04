@@ -32,6 +32,8 @@ log-level = "info"
 # (js, css, fonts, images: max-age=31536000; json: max-age=3600; other: max-age=86400),
 # any other status (404) gets no-cache. The headers below override it for the app shell and
 # the public files.
+# Revalidation (304) uses Last-Modified only, no ETag: safe while dist mtimes are the build time, but
+# reproducible timestamps (SOURCE_DATE_EPOCH) could make a changed index.html answer 304.
 cache-control-headers = true
 
 [advanced]

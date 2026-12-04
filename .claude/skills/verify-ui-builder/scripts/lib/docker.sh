@@ -1,8 +1,10 @@
 # vub docker build|run|stop: build the production image from the repo Dockerfile and serve it.
 #
 # The build context is the checkout's tracked + untracked-but-not-ignored files, streamed as a tar.
-# `docker build .` from a dev checkout would also ship .pnpm-store/, local tool state, apps/builder/.env
-# (API keys Vite would bake into the bundle) and other ignored local state that CI never has.
+# `docker build .` from a dev checkout sends everything .dockerignore does not exclude: it keeps out
+# **/.env* (except .env.example), node_modules, dist, exports and local tool state, but any other
+# untracked file would still be copied. COPYFILE_DISABLE=1 stops macOS tar from adding ._* AppleDouble
+# files (extended attributes), which would otherwise land in the image's dist.
 
 cmd_docker() {
   local sub="${1:-}"
@@ -29,7 +31,7 @@ docker_build() {
     cd "$REPO_ROOT"
     git ls-files -z -co --exclude-standard | while IFS= read -r -d '' f; do
       [ -e "$f" ] && printf '%s\0' "$f"
-    done | tar --null -T - -cf - | docker build --progress=plain -t "$tag" -f Dockerfile "$@" -
+    done | COPYFILE_DISABLE=1 tar --null -T - -cf - | docker build --progress=plain -t "$tag" -f Dockerfile "$@" -
   ) >"$evidence/build.log" 2>&1 || { tail -40 "$evidence/build.log" >&2; die "docker build failed"; }
   docker image inspect "$tag" >"$evidence/image-inspect.json"
   log "built $tag ($(docker image inspect -f '{{.Size}}' "$tag" | awk '{printf "%.0f MB", $1/1048576}'))"
