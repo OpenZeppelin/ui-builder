@@ -1,9 +1,0 @@
-{
-  "name": "ui-builder-runtime-server",
-  "private": true,
-  "description": "Static file server for the Docker runtime stage, installed with npm ci from package-lock.json.",
-  "license": "MIT",
-  "dependencies": {
-    "serve": "14.2.8"
-  }
-}

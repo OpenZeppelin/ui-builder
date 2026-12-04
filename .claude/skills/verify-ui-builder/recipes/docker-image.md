@@ -1,8 +1,8 @@
 # Recipe: build and run the production Docker image
 
-The repo's `Dockerfile` builds the whole monorepo (`pnpm install --frozen-lockfile`, `pnpm build`) and serves `apps/builder/dist` on port 3000 with `serve dist -l 3000 --config /opt/server/serve.json` (config in `docker/serve/serve.json`): app routes fall back to `index.html` with `no-cache`, hashed `/assets/*` files get a one-year `immutable` cache, and a missing file (e.g. `/assets/x.js`) returns the 404 page with `no-store`, never `index.html`. Use this after any change to `Dockerfile`, `.dockerignore`, `pnpm-lock.yaml`, `package.json` engines/`packageManager`, or the build scripts.
+The repo's `Dockerfile` builds the whole monorepo (`pnpm install --frozen-lockfile`, `pnpm build`) and serves `apps/builder/dist` on port 3000 with [static-web-server](https://static-web-server.net/) on a `scratch` base (no shell, node or package manager), as user 65534, configured by `docker/static-web-server.toml`: app routes (last path segment without a dot) fall back to `index.html` with `no-cache`, hashed `/assets/*` js/css/fonts/images get `max-age=31536000` (`.wasm` one day), and a missing file (e.g. `/assets/x.js`) returns a 404 with `no-cache`, never `index.html`. Use this after any change to `Dockerfile`, `docker/static-web-server.toml`, `.dockerignore`, `pnpm-lock.yaml`, `package.json` engines/`packageManager`, or the build scripts.
 
-Proven on 2026-12-02 at 90841c045: build (about 2 minutes with warm layer cache), `/` and a deep route both 200, wizard loaded the Sepolia reference contract inside the container, cleanup removed container and image.
+Proven on 2026-12-04 on the static-web-server runtime (based on 53fa62444): build (about 2 minutes with warm layer cache, 45 MB image), `GET`/`HEAD /` and a deep route 200, a missing `/assets/*.js` 404, wizard loaded the Sepolia reference contract inside the container, Midnight `.wasm` files loaded with `application/wasm`, cleanup removed container and image.
 
 ## Steps
 
@@ -31,6 +31,7 @@ Proven on 2026-12-02 at 90841c045: build (about 2 minutes with warm layer cache)
    vub launch --browser-only                                        # browser only, same run
    url=$(vub status | sed -n "s/^DOCKER_URL=//p")
    curl -s -o /dev/null -w '%{http_code}\n' "$url"                 # 200
+   curl -s -o /dev/null -I -w '%{http_code}\n' "$url"              # 200 (HEAD /, the load balancer health check)
    curl -s -o /dev/null -w '%{http_code}\n' "${url}some/deep/route"  # 200 (SPA fallback)
    curl -s -o /dev/null -w '%{http_code}\n' "${url}assets/index-deadbeef.js"  # 404 (files never fall back)
    vub browser open "$url"
@@ -45,7 +46,7 @@ Proven on 2026-12-02 at 90841c045: build (about 2 minutes with warm layer cache)
 
 ## Gotchas
 
-- `.dockerignore` does not exclude `apps/builder/.env`, `.pnpm-store/`, local tool state or `exports/`. A plain `docker build .` from a dev checkout copies them; Vite reads `apps/builder/.env` during `pnpm build`, so any `VITE_APP_CFG_SERVICE_*_API_KEY` it holds can end up in the public bundle. `vub docker build` avoids this by sending only `git ls-files -co --exclude-standard`. If you must reproduce `docker build .` exactly, do it from a fresh clone.
+- `vub docker build` sends only `git ls-files -co --exclude-standard` as the build context, so ignored files never reach the image. A plain `docker build .` sends the whole checkout minus `.dockerignore`, which excludes `**/.env*` (except `.env.example`), `node_modules`, `dist`, `exports` and local tool state; any other untracked file in a dev checkout is copied, so reproduce `docker build .` exactly from a fresh clone.
 - API keys reach the real image only through BuildKit secrets (`--secret id=etherscan_api_key,src=...`). Without them the build logs `Warning: Building without Etherscan API key`; that is expected locally.
 - The image is linux/amd64 or arm64 depending on the host. On Apple silicon the build runs natively as arm64, so native-module issues specific to amd64 CI runners are not covered.
-- The container listens on 3000 inside; `vub docker run` maps it to a random free `127.0.0.1` port so it never collides with another run.
+- The image has no shell: `docker exec <id> sh` fails, so inspect files with `docker cp` or `docker export`. The container listens on 3000 inside; `vub docker run` maps it to a random free `127.0.0.1` port so it never collides with another run.
