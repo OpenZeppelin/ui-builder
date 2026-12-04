@@ -76,49 +76,23 @@ RUN --mount=type=secret,id=etherscan_api_key \
         fi && \
         pnpm build'
 
-# Static file server for the runtime stage: 'serve', installed with npm ci from the
-# lockfile in docker/serve, so every package is pinned by version and integrity hash.
-FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS server
+# Runtime stage: static-web-server, a single static binary on an empty (scratch) base image.
+# The image has no shell, node or package manager, so there are no OS packages to patch.
+FROM docker.io/joseluisq/static-web-server:2.44.3@sha256:ccf2d666ffe5f8ef2ec96bc40f07757605998c04b78f7d8fdb98a584dd4f5717 AS runner
 
-WORKDIR /server
-COPY docker/serve/package.json docker/serve/package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
-
-# Runtime stage: Alpine node image, trimmed to what serving the static build needs
-FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
-
-# Set NODE_ENV to production for the final runtime image
-ENV NODE_ENV=production
-
-WORKDIR /builder
-
-# The runtime only needs node, a shell and serve. Remove the package managers
-# (apk with its openssl and zlib, npm, corepack, yarn) and busybox's TLS helper:
-# node does not link them, and they are what the image scanner flags.
-RUN apk del --no-cache apk-tools ssl_client && \
-    rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
-      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-      /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
-
-# Install 'serve' from the server stage and put its binary on PATH
-COPY --from=server /server/node_modules /opt/server/node_modules
-ENV PATH=/opt/server/node_modules/.bin:$PATH
+# Server settings: port 3000, app routes (dot-free paths) get index.html, a missing file is a
+# 404 (never index.html), compression, Cache-Control (see the comments in the file)
+COPY ./docker/static-web-server.toml /etc/static-web-server/config.toml
+ENV SERVER_CONFIG_FILE=/etc/static-web-server/config.toml
 
 # Copy the built application from the builder stage
-COPY --from=builder /builder/apps/builder/dist ./dist
+COPY --from=builder /builder/apps/builder/dist /app/dist
 
-# serve config, read with --config. Only paths without a dot (app routes) fall back to
-# index.html; a missing file, such as an old or new /assets/*.js during a rolling deploy,
-# gets a 404 instead of index.html with 200, which the CDN would cache as JavaScript.
-# index.html and the public files are sent with no-cache, hashed /assets/* with a one-year
-# immutable cache, and the 404 page with no-store. serve matches header rules against the
-# file it sends, so a 404 only avoids the /assets/* rule when 404.html exists in dist.
-COPY docker/serve/serve.json /opt/server/serve.json
-COPY docker/serve/404.html ./dist/404.html
+# Run as an unprivileged user (nobody); port 3000 needs no privileges
+USER 65534:65534
 
 # Expose the port the app will run on
 EXPOSE 3000
 
-# Start the server to serve the static files from the 'dist' folder. No -s (--single): it
-# rewrites every missing path, files included, to index.html
-CMD ["serve", "dist", "-l", "3000", "--config", "/opt/server/serve.json"]
+# Serve the static files from /app/dist with the settings above
+ENTRYPOINT ["/static-web-server"]

@@ -1,0 +1,63 @@
+# static-web-server 2.44.3 settings for the Docker runtime stage (see Dockerfile).
+# Reference: https://static-web-server.net/configuration/config-file/
+#
+# Rules (same intent as the serve config from #454):
+# - Only app routes (paths whose last segment has no dot: /, deep links) get index.html. A
+#   missing file such as an old or new /assets/*.js during a rolling deploy returns 404, never
+#   index.html with 200, which the CDN would cache as JavaScript. GET and HEAD behave the same.
+# - index.html, also when served for a deep link, and the unhashed files copied from public/
+#   (app.config.local.json, logos): Cache-Control: no-cache.
+# - Content-hashed files in /assets are cached for a year; a 404 is never long-cached.
+#
+# Known gaps vs #454, because 2.44 applies [[advanced.headers]] to every status (404 included):
+# - js, css, fonts and images in /assets get `max-age=31536000` from the built-in rules, without
+#   `public` or `immutable`: a custom /assets/** header would also land on a missing file's 404.
+# - .wasm in /assets gets the built-in one day (`max-age=86400`) instead of one year.
+# - A 404 gets `no-cache` (the built-in value for any non-2xx/304 status) instead of `no-store`.
+
+[general]
+host = "::"
+port = 3000
+root = "/app/dist"
+
+# Compress responses on the fly (gzip, brotli, zstd) per Accept-Encoding
+compression = true
+
+directory-listing = false
+
+# Log every request, as serve did
+log-level = "info"
+
+# Built-in Cache-Control by status and extension: 2xx/304 get the per-extension value
+# (js, css, fonts, images: max-age=31536000; json: max-age=3600; other: max-age=86400),
+# any other status (404) gets no-cache. The headers below override it for the app shell and
+# the public files.
+# Revalidation (304) uses Last-Modified only, no ETag: safe while dist mtimes are the build time, but
+# reproducible timestamps (SOURCE_DATE_EPOCH) could make a changed index.html answer 304.
+cache-control-headers = true
+
+[advanced]
+
+# Rewrites run before the file lookup; the first match wins. A path whose last segment has a dot
+# is a file name: keep the path (`$0` is the whole match), so a missing file stays a 404.
+[[advanced.rewrites]]
+source = "/**/*.*"
+destination = "$0"
+
+# Every other path is an app route (/, /some/deep/route): serve index.html.
+[[advanced.rewrites]]
+source = "/**"
+destination = "/index.html"
+
+# Matched against the path after the rewrite, so deep links get it too
+[[advanced.headers]]
+source = "/index.html"
+headers = { Cache-Control = "no-cache" }
+
+# Unhashed files copied from apps/builder/public to the root (runtime config, logos): always
+# revalidate instead of the built-in one hour (json), one year (png) or one day (svg). In header
+# rules `*` also crosses `/`, so this matches the same types below /assets, where the build emits
+# none of them today; no-cache is safe there and on a 404.
+[[advanced.headers]]
+source = "/*.{json,png,svg,ico,txt,webmanifest}"
+headers = { Cache-Control = "no-cache" }
