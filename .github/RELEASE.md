@@ -42,7 +42,7 @@ This document describes how **UI Builder** is built and deployed. The repository
 
 ## Export / `versions.ts`
 
-Exported apps embed resolved dependency versions in `apps/builder/src/export/versions.ts`. PRs should keep that file in sync with published npm metadata. The **Check Version Sync** workflow runs `pnpm update-export-versions` and fails if `versions.ts` drifts.
+Exported apps embed resolved dependency versions in `apps/builder/src/export/versions.ts`. PRs should keep that file in sync with published npm metadata. The **Check Version Sync** workflow runs `pnpm update-export-versions` and fails if `versions.ts` drifts. The script follows only new releases within the major `apps/builder/package.json` depends on for each adapter and `@openzeppelin/ui-*` package, so a new major on npm does not change `versions.ts` until the builder's own dependency moves to it.
 
 ---
 
@@ -56,6 +56,7 @@ Exported apps embed resolved dependency versions in `apps/builder/src/export/ver
 ### `versions.ts` out of sync
 
 - Run `pnpm update-export-versions` with registry access and commit the result.
+- `No stable N.x release of <package> on npm`: `apps/builder/package.json` depends on a major that has no published stable release. Point the builder's dependency at a published major.
 
 ### AWS / ECS deploy fails
 

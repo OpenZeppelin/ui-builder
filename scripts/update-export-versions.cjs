@@ -4,14 +4,25 @@ const { execSync } = require('child_process');
 
 const {
   ADAPTER_PACKAGES,
+  NoReleaseInMajorError,
   resolveAdapterVersion,
-  getNpmVersion,
+  getNpmVersionInMajor,
+  getBuilderMajor,
 } = require('./lib/update-export-versions-core.cjs');
 
 const versionsFilePath = path.resolve(__dirname, '../apps/builder/src/export/versions.ts');
+const builderPackageJson = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../apps/builder/package.json'), 'utf8')
+);
 
 // Adapter versions are resolved from published npm metadata (or LOCAL_ADAPTERS_PATH override).
+// Every package follows only new releases within the major apps/builder/package.json depends on,
+// so exported apps stay on the majors the builder runs and peers with. A new major reaches
+// exports when the builder's own dependency moves to it.
 const localPackages = ADAPTER_PACKAGES;
+
+/** Errors that must fail the run (and so the pre-push hook and the check-versions job). */
+const fatalErrors = [];
 
 // External packages from @openzeppelin/ui-* (published to npm from openzeppelin-ui repo)
 const externalPackages = [
@@ -25,15 +36,38 @@ const externalPackages = [
 ];
 
 /**
- * Gets the stable version for an adapter: local checkout when LOCAL_ADAPTERS_PATH is set, else npm.
+ * Major the builder depends on for a package, or null (recorded as a fatal error) when unreadable.
+ * @param {string} packageName
+ * @returns {number | null}
+ */
+const getMajorForExport = (packageName) => {
+  try {
+    return getBuilderMajor(packageName, builderPackageJson);
+  } catch (error) {
+    console.error(`❌ ${error.message}`);
+    fatalErrors.push(error.message);
+    return null;
+  }
+};
+
+/**
+ * Gets the stable version for an adapter: local checkout when LOCAL_ADAPTERS_PATH is set, else the
+ * newest npm release within the builder's major.
  * @param {string} packageName
  * @returns {string | null}
  */
 const getAdapterVersionForExport = (packageName) => {
+  const major = getMajorForExport(packageName);
+  if (major === null) return null;
   try {
-    const version = resolveAdapterVersion(packageName);
+    const version = resolveAdapterVersion(packageName, { major });
     if (version) {
-      console.log(`✅ Resolved adapter version for ${packageName}: ${version}`);
+      if (Number(version.split('.')[0]) !== major) {
+        console.warn(
+          `⚠️  ${packageName} ${version} from LOCAL_ADAPTERS_PATH is outside the builder's ${major}.x range.`
+        );
+      }
+      console.log(`✅ Resolved adapter version for ${packageName} (${major}.x): ${version}`);
       return version;
     }
     console.error(
@@ -42,7 +76,29 @@ const getAdapterVersionForExport = (packageName) => {
     );
     return null;
   } catch (error) {
+    if (error instanceof NoReleaseInMajorError) {
+      console.error(`❌ ${error.message}`);
+      fatalErrors.push(error.message);
+      return null;
+    }
     console.error(`❌ Failed to resolve version for ${packageName}.`, error);
+    return null;
+  }
+};
+
+/**
+ * Newest npm release of a @openzeppelin/ui-* package within the builder's major.
+ * @param {string} packageName
+ * @returns {string | null}
+ */
+const getExternalVersionForExport = (packageName) => {
+  const major = getMajorForExport(packageName);
+  if (major === null) return null;
+  try {
+    return getNpmVersionInMajor(packageName, major, execSync);
+  } catch (error) {
+    console.error(`❌ ${error.message}`);
+    fatalErrors.push(error.message);
     return null;
   }
 };
@@ -68,7 +124,7 @@ const updateVersionsFile = () => {
   // Update external npm packages
   console.log('\n🌐 Checking external npm packages...');
   for (const pkg of externalPackages) {
-    const version = getNpmVersion(pkg, execSync);
+    const version = getExternalVersionForExport(pkg);
     if (version) {
       console.log(`✅ Found npm version for ${pkg}: ${version}`);
       versionsUpdated =
@@ -76,6 +132,13 @@ const updateVersionsFile = () => {
           fileContent = newContent;
         }) || versionsUpdated;
     }
+  }
+
+  if (fatalErrors.length > 0) {
+    console.error(
+      `\n❌ versions.ts not updated: ${fatalErrors.length} package(s) could not be resolved.`
+    );
+    process.exit(1);
   }
 
   if (versionsUpdated) {

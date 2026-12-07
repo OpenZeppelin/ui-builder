@@ -399,7 +399,7 @@ To update these versions to the latest published releases, run the following com
 pnpm update-export-versions
 ```
 
-This script will fetch the latest versions from the npm registry and update the `versions.ts` file automatically.
+This script fetches the newest published versions from the npm registry and updates the `versions.ts` file automatically. It stays within the major each package has in `apps/builder/package.json`: a new major reaches exported apps only after the builder's own dependency moves to it.
 
 ### Checking for Outdated Dependencies
 
