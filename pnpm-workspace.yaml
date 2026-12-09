@@ -69,6 +69,7 @@ overrides:
   'ws@>=7.0.0 <7.5.11': ^7.5.11
   'form-data@>=4.0.0 <4.0.6': ^4.0.6
   'shell-quote@<1.9.0': ^1.9.0
+  'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
   # Scoped to porto (the only zod 4 path): a bare zod range would also rewrite
   # abitype's zod peer range (^3.22.0 || ^4.0.0).
   'porto>zod': ^4.6.6

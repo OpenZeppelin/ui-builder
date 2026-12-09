@@ -153,6 +153,8 @@ pnpm update-export-versions
 
 That script reads **stable** adapter versions from the public npm registry unless `LOCAL_ADAPTERS_PATH` points at a local checkout (same idea as `LOCAL_UI_PATH` for UI packages).
 
+For every adapter and `@openzeppelin/ui-*` package it only follows new releases within the major that `apps/builder/package.json` depends on. With `@openzeppelin/adapter-stellar` at `^6.0.2`, it takes 6.0.3 when that ships but not 7.0.0, so exported apps stay on the majors the builder runs. A new major reaches exports when the builder's own dependency moves to it. If npm has no stable release in that major, the script fails and leaves `versions.ts` unchanged. A `LOCAL_ADAPTERS_PATH` checkout is used as is, with a warning when its version is outside the builder's major.
+
 ### Switch ui-builder to a local adapter checkout
 
 ```bash

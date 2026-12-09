@@ -14,8 +14,8 @@ export const packageVersions = {
   '@openzeppelin/ui-react': '3.3.2',
   '@openzeppelin/ui-renderer': '3.4.3',
   '@openzeppelin/ui-storage': '1.2.5',
-  '@openzeppelin/ui-types': '3.6.0',
+  '@openzeppelin/ui-types': '3.7.0',
   '@openzeppelin/ui-components': '3.14.0',
-  '@openzeppelin/ui-utils': '4.0.2',
+  '@openzeppelin/ui-utils': '4.0.3',
   '@openzeppelin/ui-styles': '1.2.1',
 };
