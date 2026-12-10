@@ -1,6 +1,6 @@
 # Recipe: build and run the production Docker image
 
-The repo's `Dockerfile` builds the whole monorepo (`pnpm install --frozen-lockfile`, `pnpm build`) and serves `apps/builder/dist` on port 3000 with [static-web-server](https://static-web-server.net/) on a `scratch` base (no shell, node or package manager), as user 65534, configured by `docker/static-web-server.toml`: app routes (last path segment without a dot) fall back to `index.html` with `no-cache`, hashed `/assets/*` js, css, fonts and most images get `max-age=31536000` (`.wasm` one day; `png`, `svg` and `ico` get `no-cache`, because the public-file header glob also matches below `/assets`), and a missing file (e.g. `/assets/x.js`) returns a 404 with `no-cache`, never `index.html`. Use this after any change to `Dockerfile`, `docker/static-web-server.toml`, `.dockerignore`, `pnpm-lock.yaml`, `package.json` engines/`packageManager`, or the build scripts.
+The repo's `Dockerfile` builds the whole monorepo (`pnpm install --frozen-lockfile`, `pnpm build`) and serves `apps/builder/dist` on port 3000 with [static-web-server](https://static-web-server.net/) on a `scratch` base (no shell, node or package manager), as user 65534, configured by `docker/static-web-server.toml`: app routes (last path segment without a dot) fall back to `index.html` with `no-cache`, hashed `/assets/*` js, css and wasm get `public, max-age=31536000, immutable`, the files copied from `apps/builder/public` get `no-cache`, and everything else, including a missing file's 404 (e.g. `/assets/x.js`, never `index.html`), gets `no-store`. The served-file headers rely on static-web-server 2.44.3 matching a served file as `<path>/<file name>` (see the comments in the toml); if that matching changes, every response falls back to `no-store`, so step 3 checks that a real asset is still `immutable`. Use this after any change to `Dockerfile`, `docker/static-web-server.toml`, `.dockerignore`, `pnpm-lock.yaml`, `package.json` engines/`packageManager`, or the build scripts.
 
 Proven on 2026-12-04 on the static-web-server runtime (based on 53fa62444): build (about 2 minutes with warm layer cache, 45 MB image), `GET`/`HEAD /` and a deep route 200, a missing `/assets/*.js` 404, wizard loaded the Sepolia reference contract inside the container, Midnight `.wasm` files loaded with `application/wasm`, cleanup removed container and image.
 
@@ -34,6 +34,9 @@ Proven on 2026-12-04 on the static-web-server runtime (based on 53fa62444): buil
    curl -s -o /dev/null -I -w '%{http_code}\n' "$url"              # 200 (HEAD /, the load balancer health check)
    curl -s -o /dev/null -w '%{http_code}\n' "${url}some/deep/route"  # 200 (SPA fallback)
    curl -s -o /dev/null -w '%{http_code}\n' "${url}assets/index-deadbeef.js"  # 404 (files never fall back)
+   curl -s -o /dev/null -D - "${url}assets/index-deadbeef.js" | grep -i '^cache-control'  # no-store
+   asset=$(curl -s "$url" | grep -o '/assets/index-[^"]*\.js' | head -1)
+   curl -s -o /dev/null -D - "${url}${asset#/}" | grep -i '^cache-control'  # public, max-age=31536000, immutable
    vub browser open "$url"
    vub browser wait --role button --name "Ethereum (EVM)" --timeout 120000
    vub browser screenshot --out docker/app.png
