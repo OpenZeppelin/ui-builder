@@ -64,6 +64,7 @@ A validation step verifies that all required schema properties are present befor
     - Adds shared styles and configs.
     - Modifies `tailwind.config.cjs` content paths.
 6.  `PackageManager` updates the `package.json` content with merged dependencies and metadata.
+    - `pnpm-workspace.yaml` is then written from the final `package.json`: `allowBuilds`, plus an `overrides` entry for every `@openzeppelin/ui-*` dependency with its direct range. pnpm's release-age gate lets a direct dependency through to a release younger than the gate but resolves transitive ranges (ui-react, ui-renderer) to the older one; the overrides keep a single copy of each UIKit package, which React context needs. Adapter packages only declare `@openzeppelin/ui-*` as peers and need no override.
 7.  `TemplateProcessor` formats JSON files.
 8.  `ZipGenerator` bundles everything into a downloadable ZIP file.
 9.  The completed ZIP is returned to the user.
