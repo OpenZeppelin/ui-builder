@@ -4,22 +4,22 @@ import type { ComposerEcosystemRuntime, PolkadotNetworkConfig } from '@openzeppe
 
 import { getRuntime, RUNTIME_CREATION_OPTIONS } from '../ecosystemManager';
 
-const { mockMoonbeamNetwork, mockCreateRuntime } = vi.hoisted(() => ({
-  mockMoonbeamNetwork: {
-    id: 'polkadot-moonbeam-mainnet',
-    name: 'Moonbeam',
-    exportConstName: 'moonbeamMainnet',
+const { mockPolkadotNetwork, mockCreateRuntime } = vi.hoisted(() => ({
+  mockPolkadotNetwork: {
+    id: 'polkadot-hub-testnet',
+    name: 'Polkadot Testnet',
+    exportConstName: 'polkadotHubTestnet',
     ecosystem: 'polkadot',
-    network: 'moonbeam',
-    type: 'mainnet',
-    isTestnet: false,
+    network: 'polkadot-hub-testnet',
+    type: 'testnet',
+    isTestnet: true,
     executionType: 'evm',
-    networkCategory: 'parachain',
-    chainId: 1284,
+    networkCategory: 'hub',
+    chainId: 420420417,
     rpcUrl: 'https://rpc.example.invalid',
     nativeCurrency: {
-      name: 'Glimmer',
-      symbol: 'GLMR',
+      name: 'Paseo',
+      symbol: 'PAS',
       decimals: 18,
     },
   },
@@ -49,12 +49,12 @@ vi.mock('@openzeppelin/adapter-stellar/metadata', () => ({
 vi.mock('@openzeppelin/adapter-polkadot', () => ({
   ecosystemDefinition: {
     ecosystem: 'polkadot',
-    networks: [mockMoonbeamNetwork],
+    networks: [mockPolkadotNetwork],
     createRuntime: mockCreateRuntime,
   },
 }));
 
-const networkConfig = mockMoonbeamNetwork as PolkadotNetworkConfig;
+const networkConfig = mockPolkadotNetwork as PolkadotNetworkConfig;
 
 function mkCap<T extends object>(
   extra: T
