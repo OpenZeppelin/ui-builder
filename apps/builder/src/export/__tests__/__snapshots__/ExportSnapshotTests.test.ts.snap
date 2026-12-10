@@ -370,6 +370,9 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
     "typescript": "^5.8.2",
     "vite": "^7.3.2",
   },
+  "engines": {
+    "node": ">=22.13.0",
+  },
   "scripts": {
     "build": "tsc && vite build",
     "check-deps": "npm outdated",
@@ -765,6 +768,9 @@ exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapsh
     "tailwindcss": "^4.0.0",
     "typescript": "^5.8.2",
     "vite": "^7.3.2",
+  },
+  "engines": {
+    "node": ">=22.13.0",
   },
   "scripts": {
     "build": "tsc && vite build",

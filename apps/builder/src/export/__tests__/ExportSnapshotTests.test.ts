@@ -87,8 +87,8 @@ describe('Export Snapshot Tests', () => {
 
     it('should match snapshot for package.json structure', async () => {
       const files = await getSnapshotFiles(ecosystem);
-      const { dependencies, devDependencies, scripts } = files.packageJson;
-      expect({ dependencies, devDependencies, scripts }).toMatchSnapshot(
+      const { dependencies, devDependencies, engines, scripts } = files.packageJson;
+      expect({ dependencies, devDependencies, engines, scripts }).toMatchSnapshot(
         `package-json-${ecosystem}`
       );
     });
