@@ -44,7 +44,7 @@ overrides:
   '@midnight-ntwrk/midnight-js-utils': 2.0.2
   '@openzeppelin/ui-types': 3.7.0
   '@openzeppelin/ui-utils': 4.0.3
-  '@openzeppelin/ui-components': 3.14.0
+  '@openzeppelin/ui-components': 3.14.1
   '@openzeppelin/ui-react': 3.3.2
   '@openzeppelin/ui-renderer': 3.4.3
   react-hook-form: 7.79.0
