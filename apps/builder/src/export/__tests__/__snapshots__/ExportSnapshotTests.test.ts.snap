@@ -342,7 +342,7 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
 {
   "dependencies": {
     "@openzeppelin/adapter-evm": "^6.1.1",
-    "@openzeppelin/ui-components": "^3.14.0",
+    "@openzeppelin/ui-components": "^3.14.1",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.3",
     "@openzeppelin/ui-types": "^3.7.0",
@@ -379,6 +379,35 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
     "update-renderer": "npm update @openzeppelin/ui-renderer",
   },
 }
+`;
+
+exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot for pnpm-workspace.yaml > pnpm-workspace-evm 1`] = `
+"# pnpm 11+ — allow dependency install/postinstall scripts (mirrors ui-builder monorepo).
+packages:
+  - '.'
+allowBuilds:
+  '@openzeppelin/adapter-stellar': true
+  '@swc/core': true
+  bigint-buffer: true
+  blake-hash: true
+  bufferutil: true
+  classic-level: true
+  esbuild: true
+  keccak: true
+  protobufjs: true
+  secp256k1: true
+  tiny-secp256k1: true
+  unrs-resolver: true
+  usb: true
+  utf-8-validate: true
+# One copy of each @openzeppelin/ui-* package: transitive ranges follow the direct ones.
+overrides:
+  '@openzeppelin/ui-components': '^3.14.1'
+  '@openzeppelin/ui-react': '^3.3.2'
+  '@openzeppelin/ui-renderer': '^3.4.3'
+  '@openzeppelin/ui-types': '^3.7.0'
+  '@openzeppelin/ui-utils': '^4.0.3'
+"
 `;
 
 exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapshot for App component > app-component-polkadot 1`] = `
@@ -709,7 +738,7 @@ exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapsh
 {
   "dependencies": {
     "@openzeppelin/adapter-polkadot": "^7.0.1",
-    "@openzeppelin/ui-components": "^3.14.0",
+    "@openzeppelin/ui-components": "^3.14.1",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.3",
     "@openzeppelin/ui-types": "^3.7.0",
@@ -746,4 +775,33 @@ exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapsh
     "update-renderer": "npm update @openzeppelin/ui-renderer",
   },
 }
+`;
+
+exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapshot for pnpm-workspace.yaml > pnpm-workspace-polkadot 1`] = `
+"# pnpm 11+ — allow dependency install/postinstall scripts (mirrors ui-builder monorepo).
+packages:
+  - '.'
+allowBuilds:
+  '@openzeppelin/adapter-stellar': true
+  '@swc/core': true
+  bigint-buffer: true
+  blake-hash: true
+  bufferutil: true
+  classic-level: true
+  esbuild: true
+  keccak: true
+  protobufjs: true
+  secp256k1: true
+  tiny-secp256k1: true
+  unrs-resolver: true
+  usb: true
+  utf-8-validate: true
+# One copy of each @openzeppelin/ui-* package: transitive ranges follow the direct ones.
+overrides:
+  '@openzeppelin/ui-components': '^3.14.1'
+  '@openzeppelin/ui-react': '^3.3.2'
+  '@openzeppelin/ui-renderer': '^3.4.3'
+  '@openzeppelin/ui-types': '^3.7.0'
+  '@openzeppelin/ui-utils': '^4.0.3'
+"
 `;

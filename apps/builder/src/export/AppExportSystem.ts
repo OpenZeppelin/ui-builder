@@ -27,6 +27,7 @@ import {
   generateAdapterSpecificFiles,
   generateAndAddAppConfig,
   updatePackageJsonFile,
+  updatePnpmWorkspaceFile,
   type BootstrapInfo,
 } from './assemblers';
 import type { PackageManager } from './PackageManager';
@@ -279,6 +280,9 @@ export class AppExportSystem {
       functionId,
       exportOptions
     );
+
+    // pnpm-workspace.yaml follows the final package.json (ui-* overrides)
+    updatePnpmWorkspaceFile(projectFiles);
 
     // Copy adapter-specific patch files (e.g., Midnight SDK patches)
     await copyAdapterPatchFiles(projectFiles, networkConfig.ecosystem);

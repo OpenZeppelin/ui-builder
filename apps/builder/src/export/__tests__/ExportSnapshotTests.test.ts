@@ -49,6 +49,7 @@ describe('Export Snapshot Tests', () => {
 
     return {
       packageJson: JSON.parse(files['package.json']),
+      pnpmWorkspace: files['pnpm-workspace.yaml'],
       appComponent: files['src/App.tsx'],
       formComponent: files['src/components/GeneratedForm.tsx'],
       adapterIndex: files['src/adapters/index.ts'],
@@ -89,6 +90,29 @@ describe('Export Snapshot Tests', () => {
       const { dependencies, devDependencies, scripts } = files.packageJson;
       expect({ dependencies, devDependencies, scripts }).toMatchSnapshot(
         `package-json-${ecosystem}`
+      );
+    });
+
+    it('should match snapshot for pnpm-workspace.yaml', async () => {
+      const files = await getSnapshotFiles(ecosystem);
+      expect(files.pnpmWorkspace).toMatchSnapshot(`pnpm-workspace-${ecosystem}`);
+    });
+
+    it('should override every @openzeppelin/ui-* dependency with its package.json range', async () => {
+      const files = await getSnapshotFiles(ecosystem);
+      const uiDependencies = Object.entries(
+        files.packageJson.dependencies as Record<string, string>
+      ).filter(([name]) => name.startsWith('@openzeppelin/ui-'));
+      expect(uiDependencies.length).toBeGreaterThan(0);
+
+      const overridesBlock = files.pnpmWorkspace.split('\noverrides:\n')[1] ?? '';
+      const overrideLines = overridesBlock
+        .split('\n')
+        .filter((line: string) => line.startsWith('  '));
+      expect(overrideLines).toEqual(
+        uiDependencies
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([name, range]) => `  '${name}': '${range}'`)
       );
     });
   });
