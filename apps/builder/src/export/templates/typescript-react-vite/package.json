@@ -12,7 +12,7 @@
     "check-deps": "npm outdated"
   },
   "dependencies": {
-    "@openzeppelin/ui-components": "^3.14.1",
+    "@openzeppelin/ui-components": "^3.15.0",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.3",
     "@openzeppelin/ui-types": "^3.7.0",

@@ -342,7 +342,7 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
 {
   "dependencies": {
     "@openzeppelin/adapter-evm": "^6.1.1",
-    "@openzeppelin/ui-components": "^3.14.1",
+    "@openzeppelin/ui-components": "^3.15.0",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.3",
     "@openzeppelin/ui-types": "^3.7.0",
@@ -405,7 +405,7 @@ allowBuilds:
   utf-8-validate: true
 # One copy of each @openzeppelin/ui-* package: transitive ranges follow the direct ones.
 overrides:
-  '@openzeppelin/ui-components': '^3.14.1'
+  '@openzeppelin/ui-components': '^3.15.0'
   '@openzeppelin/ui-react': '^3.3.2'
   '@openzeppelin/ui-renderer': '^3.4.3'
   '@openzeppelin/ui-types': '^3.7.0'
@@ -741,7 +741,7 @@ exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapsh
 {
   "dependencies": {
     "@openzeppelin/adapter-polkadot": "^7.0.2",
-    "@openzeppelin/ui-components": "^3.14.1",
+    "@openzeppelin/ui-components": "^3.15.0",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.3",
     "@openzeppelin/ui-types": "^3.7.0",
@@ -804,7 +804,7 @@ allowBuilds:
   utf-8-validate: true
 # One copy of each @openzeppelin/ui-* package: transitive ranges follow the direct ones.
 overrides:
-  '@openzeppelin/ui-components': '^3.14.1'
+  '@openzeppelin/ui-components': '^3.15.0'
   '@openzeppelin/ui-react': '^3.3.2'
   '@openzeppelin/ui-renderer': '^3.4.3'
   '@openzeppelin/ui-types': '^3.7.0'
