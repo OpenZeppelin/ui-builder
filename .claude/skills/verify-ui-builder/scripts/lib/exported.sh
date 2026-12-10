@@ -48,8 +48,11 @@ exported_serve() {
   port="$(free_port)"
   url="http://127.0.0.1:$port/"
   # vite preview serves the production build, i.e. what the user deploys, not a dev bundle.
+  # The export template sets server.open: true and preview inherits it, so without these the app
+  # would open in the user's own browser. --no-open turns it off; --open false would not, since
+  # vite reads "false" as a path and opens <url>/false. BROWSER=none is the backstop.
   pgid="$(start_group "$(run_dir)/logs/exported-preview.log" "$dir" \
-    ./node_modules/.bin/vite preview --port "$port" --strictPort --host 127.0.0.1)"
+    env BROWSER=none ./node_modules/.bin/vite preview --no-open --port "$port" --strictPort --host 127.0.0.1)"
   track_group EXPORTED_PGID "$pgid"
   state_set EXPORTED_URL "$url"
   wait_http "$url" 60 "$pgid" || { tail -20 "$(run_dir)/logs/exported-preview.log" >&2; die "exported app did not serve on $url"; }
