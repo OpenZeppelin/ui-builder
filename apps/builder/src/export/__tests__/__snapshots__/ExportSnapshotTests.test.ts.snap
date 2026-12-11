@@ -342,7 +342,7 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
 {
   "dependencies": {
     "@openzeppelin/adapter-evm": "^6.1.1",
-    "@openzeppelin/ui-components": "^3.14.1",
+    "@openzeppelin/ui-components": "^3.15.0",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.3",
     "@openzeppelin/ui-types": "^3.7.0",
@@ -369,6 +369,9 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
     "tailwindcss": "^4.0.0",
     "typescript": "^5.8.2",
     "vite": "^7.3.2",
+  },
+  "engines": {
+    "node": ">=22.13.0",
   },
   "scripts": {
     "build": "tsc && vite build",
@@ -402,7 +405,7 @@ allowBuilds:
   utf-8-validate: true
 # One copy of each @openzeppelin/ui-* package: transitive ranges follow the direct ones.
 overrides:
-  '@openzeppelin/ui-components': '^3.14.1'
+  '@openzeppelin/ui-components': '^3.15.0'
   '@openzeppelin/ui-react': '^3.3.2'
   '@openzeppelin/ui-renderer': '^3.4.3'
   '@openzeppelin/ui-types': '^3.7.0'
@@ -737,8 +740,8 @@ export default function GeneratedForm({ adapter, isWalletConnected }: GeneratedF
 exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapshot for package.json structure > package-json-polkadot 1`] = `
 {
   "dependencies": {
-    "@openzeppelin/adapter-polkadot": "^7.0.1",
-    "@openzeppelin/ui-components": "^3.14.1",
+    "@openzeppelin/adapter-polkadot": "^7.0.3",
+    "@openzeppelin/ui-components": "^3.15.0",
     "@openzeppelin/ui-react": "^3.3.2",
     "@openzeppelin/ui-renderer": "^3.4.3",
     "@openzeppelin/ui-types": "^3.7.0",
@@ -765,6 +768,9 @@ exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapsh
     "tailwindcss": "^4.0.0",
     "typescript": "^5.8.2",
     "vite": "^7.3.2",
+  },
+  "engines": {
+    "node": ">=22.13.0",
   },
   "scripts": {
     "build": "tsc && vite build",
@@ -798,7 +804,7 @@ allowBuilds:
   utf-8-validate: true
 # One copy of each @openzeppelin/ui-* package: transitive ranges follow the direct ones.
 overrides:
-  '@openzeppelin/ui-components': '^3.14.1'
+  '@openzeppelin/ui-components': '^3.15.0'
   '@openzeppelin/ui-react': '^3.3.2'
   '@openzeppelin/ui-renderer': '^3.4.3'
   '@openzeppelin/ui-types': '^3.7.0'

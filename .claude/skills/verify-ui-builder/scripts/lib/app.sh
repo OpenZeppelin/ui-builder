@@ -74,8 +74,9 @@ cmd_launch() {
   port_in_use "$port" && die "port $port is already in use by a process this run did not start"
   url="http://127.0.0.1:$port/"
   log "run $id: starting vite dev on $url (log: $(run_dir)/logs/vite.log)"
+  # Never open the user's own browser, even if the builder's vite config starts asking for it.
   pgid="$(start_group "$(run_dir)/logs/vite.log" "$BUILDER_DIR" \
-    ./node_modules/.bin/vite --port "$port" --strictPort --host 127.0.0.1)"
+    env BROWSER=none ./node_modules/.bin/vite --no-open --port "$port" --strictPort --host 127.0.0.1)"
   track_group VITE_PGID "$pgid"
   state_set APP_PORT "$port"
   state_set APP_URL "$url"

@@ -42,11 +42,11 @@ overrides:
   '@midnight-ntwrk/midnight-js-network-id': 2.0.2
   '@midnight-ntwrk/midnight-js-types': 2.0.2
   '@midnight-ntwrk/midnight-js-utils': 2.0.2
-  '@openzeppelin/ui-types': 3.6.0
-  '@openzeppelin/ui-utils': 4.0.2
-  '@openzeppelin/ui-components': 3.9.0
+  '@openzeppelin/ui-types': 3.7.0
+  '@openzeppelin/ui-utils': 4.0.3
+  '@openzeppelin/ui-components': 3.15.0
   '@openzeppelin/ui-react': 3.3.2
-  '@openzeppelin/ui-renderer': 3.4.2
+  '@openzeppelin/ui-renderer': 3.4.3
   react-hook-form: 7.79.0
   # Security overrides — see PR adding these for full advisory list
   'axios@<1.20.0': ^1.20.0
@@ -96,10 +96,9 @@ overrides:
   # @metamask/utils and rpc-websockets call only uuid.v4 / v1; vite-plugin-top-level-await 1.6.0
   # (dist/utils/random-identifier.js) calls uuid.v5, whose output is byte-identical on uuid 10 and 11.
   'uuid@<11.1.1': ^11.1.1
-  # @stellar/stellar-sdk 14 and @project-serum/anchor call only toml.parse(str), which 5.x keeps.
-  # toml 5 moves the parse-error position to err.location, so stellar-sdk 14
-  # (lib/stellartoml/index.js:58) reports "line undefined, column undefined" for a malformed
-  # stellar.toml. Only that error message is affected.
+  # @project-serum/anchor (through adapter-solana) is the only toml user: it calls only
+  # toml.parse(str) (dist/cjs/workspace.js), which 5.x keeps. @stellar/stellar-sdk 16 reads
+  # stellar.toml with smol-toml and no longer depends on toml.
   'toml@<5.0.1': ^5.0.1
 allowBuilds:
   '@openzeppelin/adapter-stellar': true

@@ -30,6 +30,8 @@ vub launch     # prints the run id; 1-5 minutes on the first page load
 
 The browser is the installed Google Chrome when `/Applications/Google Chrome.app` exists, else Playwright's bundled Chromium; force one with `VUB_BROWSER_CHANNEL=chrome|chromium`. `VUB_HEADED=1` shows the window.
 
+`vub` never opens the system browser: the builder's dev server and the exported app's `vite preview` both start with `--no-open` and `BROWSER=none`, and the driver's browser is headless unless `VUB_HEADED=1`. Drive pages with `vub browser`; do not open them with `open <url>` or Vite's `--open`.
+
 Preconditions: repo deps installed (`pnpm install` at the repo root; `vub setup` checks). `pnpm build` is **not** needed for the dev server now that the adapter packages live in their own repo. No API keys needed: without Etherscan keys in `apps/builder/.env`, EVM ABIs load from Sourcify.
 
 `launch --browser-only` starts just the browser, to drive an exported app or a Docker container without a dev server.

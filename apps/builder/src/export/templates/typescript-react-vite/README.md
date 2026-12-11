@@ -6,6 +6,8 @@ This project was generated using the [OpenZeppelin UI Builder](https://builder.o
 
 ## Getting Started
 
+Requires Node.js 22.13 or later (see `engines` in `package.json`).
+
 1. Install dependencies:
 
    ```bash
