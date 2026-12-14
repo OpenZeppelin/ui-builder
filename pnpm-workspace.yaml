@@ -100,6 +100,9 @@ overrides:
   # toml.parse(str) (dist/cjs/workspace.js), which 5.x keeps. @stellar/stellar-sdk 16 reads
   # stellar.toml with smol-toml and no longer depends on toml.
   'toml@<5.0.1': ^5.0.1
+  # @vanilla-extract/css (via @rainbow-me/rainbowkit) pins css-what ^6, and 8.1.0 is the
+  # only fixed release. Scoped to that one parent; no css-what code ships in the app bundle.
+  '@vanilla-extract/css>css-what': 8.1.0
 allowBuilds:
   '@openzeppelin/adapter-stellar': true
   '@swc/core': true
