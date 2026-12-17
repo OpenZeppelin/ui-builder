@@ -12,10 +12,10 @@ export const packageVersions = {
   '@openzeppelin/adapter-solana': '6.0.1',
   '@openzeppelin/adapter-stellar': '7.1.0',
   '@openzeppelin/ui-react': '3.3.2',
-  '@openzeppelin/ui-renderer': '3.4.3',
+  '@openzeppelin/ui-renderer': '3.5.0',
   '@openzeppelin/ui-storage': '1.2.5',
   '@openzeppelin/ui-types': '3.7.0',
-  '@openzeppelin/ui-components': '3.15.0',
+  '@openzeppelin/ui-components': '3.15.1',
   '@openzeppelin/ui-utils': '4.0.3',
   '@openzeppelin/ui-styles': '1.2.1',
 };
