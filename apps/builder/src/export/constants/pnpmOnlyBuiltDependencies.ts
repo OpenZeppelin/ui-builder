@@ -9,7 +9,6 @@
 export const PNPM_WORKSPACE_ALLOW_BUILD_PACKAGES: readonly string[] = [
   '@openzeppelin/adapter-stellar',
   '@swc/core',
-  'bigint-buffer',
   'blake-hash',
   'bufferutil',
   'classic-level',

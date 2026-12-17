@@ -106,7 +106,6 @@ overrides:
 allowBuilds:
   '@openzeppelin/adapter-stellar': true
   '@swc/core': true
-  bigint-buffer: true
   blake-hash: true
   bufferutil: true
   classic-level: true

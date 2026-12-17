@@ -9,7 +9,7 @@ export const packageVersions = {
   '@openzeppelin/adapter-evm': '6.1.1',
   '@openzeppelin/adapter-midnight': '6.0.1',
   '@openzeppelin/adapter-polkadot': '7.0.3',
-  '@openzeppelin/adapter-solana': '6.0.0',
+  '@openzeppelin/adapter-solana': '6.0.1',
   '@openzeppelin/adapter-stellar': '7.1.0',
   '@openzeppelin/ui-react': '3.3.2',
   '@openzeppelin/ui-renderer': '3.4.3',
