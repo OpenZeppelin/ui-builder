@@ -180,7 +180,7 @@ importers:
         specifier: '>=7.0.3-0 <8.0.0'
         version: 7.0.3(402b915537538659b70341c255bd2525)
       '@openzeppelin/adapter-solana':
-        specifier: '>=6.0.1-0 <7.0.0'
+        specifier: '>=6.0.2-0 <7.0.0'
         version: 6.0.2(@openzeppelin/ui-types@3.7.0)(@openzeppelin/ui-utils@4.0.3)(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(react-native@0.83.1(@babel/core@7.29.13)(@types/react@19.3.3)(bufferutil@4.1.0)(react@19.3.1)(utf-8-validate@6.0.6))(react@19.3.1)(typescript@5.9.3)(utf-8-validate@6.0.6)
       '@openzeppelin/adapter-stellar':
         specifier: '>=7.1.1-0 <8.0.0'
