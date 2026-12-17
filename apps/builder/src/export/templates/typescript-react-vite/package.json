@@ -12,19 +12,19 @@
     "check-deps": "npm outdated"
   },
   "dependencies": {
-    "@openzeppelin/ui-components": "^3.15.0",
+    "@openzeppelin/ui-components": "^3.15.1",
     "@openzeppelin/ui-react": "^3.3.2",
-    "@openzeppelin/ui-renderer": "^3.4.3",
+    "@openzeppelin/ui-renderer": "^3.5.0",
     "@openzeppelin/ui-types": "^3.7.0",
     "@openzeppelin/ui-utils": "^4.0.3",
-    "react": "^19.2.1",
-    "react-dom": "^19.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-hook-form": "^7.60.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.11",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.26.0",
     "@typescript-eslint/parser": "^8.26.0",
     "@vitejs/plugin-react": "^4.7.0",
@@ -33,7 +33,7 @@
     "eslint-plugin-react-refresh": "^0.4.5",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.8.2",
-    "vite": "^7.3.2"
+    "vite": "^7.3.8"
   },
   "engines": {
     "node": ">=22.13.0"

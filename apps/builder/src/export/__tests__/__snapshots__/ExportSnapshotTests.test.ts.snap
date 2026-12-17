@@ -342,15 +342,15 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
 {
   "dependencies": {
     "@openzeppelin/adapter-evm": "^6.1.1",
-    "@openzeppelin/ui-components": "^3.15.0",
+    "@openzeppelin/ui-components": "^3.15.1",
     "@openzeppelin/ui-react": "^3.3.2",
-    "@openzeppelin/ui-renderer": "^3.4.3",
+    "@openzeppelin/ui-renderer": "^3.5.0",
     "@openzeppelin/ui-types": "^3.7.0",
     "@openzeppelin/ui-utils": "^4.0.3",
     "@tanstack/react-query": "^5.0.0",
     "@wagmi/core": "^2.20.3",
-    "react": "^19.2.1",
-    "react-dom": "^19.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-hook-form": "^7.60.0",
     "viem": "^2.35.0",
     "wagmi": "^2.15.0",
@@ -358,8 +358,8 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.11",
     "@types/lodash": "^4.17.5",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.26.0",
     "@typescript-eslint/parser": "^8.26.0",
     "@vitejs/plugin-react": "^4.7.0",
@@ -368,7 +368,7 @@ exports[`Export Snapshot Tests > evm Export Snapshots > should match snapshot fo
     "eslint-plugin-react-refresh": "^0.4.5",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.8.2",
-    "vite": "^7.3.2",
+    "vite": "^7.3.8",
   },
   "engines": {
     "node": ">=22.13.0",
@@ -391,7 +391,6 @@ packages:
 allowBuilds:
   '@openzeppelin/adapter-stellar': true
   '@swc/core': true
-  bigint-buffer: true
   blake-hash: true
   bufferutil: true
   classic-level: true
@@ -405,9 +404,9 @@ allowBuilds:
   utf-8-validate: true
 # One copy of each @openzeppelin/ui-* package: transitive ranges follow the direct ones.
 overrides:
-  '@openzeppelin/ui-components': '^3.15.0'
+  '@openzeppelin/ui-components': '^3.15.1'
   '@openzeppelin/ui-react': '^3.3.2'
-  '@openzeppelin/ui-renderer': '^3.4.3'
+  '@openzeppelin/ui-renderer': '^3.5.0'
   '@openzeppelin/ui-types': '^3.7.0'
   '@openzeppelin/ui-utils': '^4.0.3'
 "
@@ -741,15 +740,15 @@ exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapsh
 {
   "dependencies": {
     "@openzeppelin/adapter-polkadot": "^7.0.3",
-    "@openzeppelin/ui-components": "^3.15.0",
+    "@openzeppelin/ui-components": "^3.15.1",
     "@openzeppelin/ui-react": "^3.3.2",
-    "@openzeppelin/ui-renderer": "^3.4.3",
+    "@openzeppelin/ui-renderer": "^3.5.0",
     "@openzeppelin/ui-types": "^3.7.0",
     "@openzeppelin/ui-utils": "^4.0.3",
     "@tanstack/react-query": "^5.0.0",
     "@wagmi/core": "^2.20.3",
-    "react": "^19.2.1",
-    "react-dom": "^19.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-hook-form": "^7.60.0",
     "viem": "^2.35.0",
     "wagmi": "^2.15.0",
@@ -757,8 +756,8 @@ exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapsh
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.11",
     "@types/lodash": "^4.17.5",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.26.0",
     "@typescript-eslint/parser": "^8.26.0",
     "@vitejs/plugin-react": "^4.7.0",
@@ -767,7 +766,7 @@ exports[`Export Snapshot Tests > polkadot Export Snapshots > should match snapsh
     "eslint-plugin-react-refresh": "^0.4.5",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.8.2",
-    "vite": "^7.3.2",
+    "vite": "^7.3.8",
   },
   "engines": {
     "node": ">=22.13.0",
@@ -790,7 +789,6 @@ packages:
 allowBuilds:
   '@openzeppelin/adapter-stellar': true
   '@swc/core': true
-  bigint-buffer: true
   blake-hash: true
   bufferutil: true
   classic-level: true
@@ -804,9 +802,9 @@ allowBuilds:
   utf-8-validate: true
 # One copy of each @openzeppelin/ui-* package: transitive ranges follow the direct ones.
 overrides:
-  '@openzeppelin/ui-components': '^3.15.0'
+  '@openzeppelin/ui-components': '^3.15.1'
   '@openzeppelin/ui-react': '^3.3.2'
-  '@openzeppelin/ui-renderer': '^3.4.3'
+  '@openzeppelin/ui-renderer': '^3.5.0'
   '@openzeppelin/ui-types': '^3.7.0'
   '@openzeppelin/ui-utils': '^4.0.3'
 "

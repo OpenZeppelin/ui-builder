@@ -26,7 +26,7 @@ overrides:
   use-sync-external-store: ^1.2.0
   valtio: ^1.13.2
   '@paulmillr/qr': 'npm:qr@^0.5.0'
-  '@types/react': ^19.2.14
+  '@types/react': ^19.3.3
   '@types/node': 24.10.13
   prettier: 3.6.2
   prettier-plugin-tailwindcss: 0.6.14
@@ -44,9 +44,9 @@ overrides:
   '@midnight-ntwrk/midnight-js-utils': 2.0.2
   '@openzeppelin/ui-types': 3.7.0
   '@openzeppelin/ui-utils': 4.0.3
-  '@openzeppelin/ui-components': 3.15.0
+  '@openzeppelin/ui-components': 3.15.1
   '@openzeppelin/ui-react': 3.3.2
-  '@openzeppelin/ui-renderer': 3.4.3
+  '@openzeppelin/ui-renderer': 3.5.0
   react-hook-form: 7.79.0
   # Security overrides — see PR adding these for full advisory list
   'axios@<1.20.0': ^1.20.0
@@ -106,7 +106,6 @@ overrides:
 allowBuilds:
   '@openzeppelin/adapter-stellar': true
   '@swc/core': true
-  bigint-buffer: true
   blake-hash: true
   bufferutil: true
   classic-level: true
