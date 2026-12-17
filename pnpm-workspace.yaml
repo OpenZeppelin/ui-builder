@@ -26,7 +26,7 @@ overrides:
   use-sync-external-store: ^1.2.0
   valtio: ^1.13.2
   '@paulmillr/qr': 'npm:qr@^0.5.0'
-  '@types/react': ^19.2.14
+  '@types/react': ^19.3.3
   '@types/node': 24.10.13
   prettier: 3.6.2
   prettier-plugin-tailwindcss: 0.6.14
