@@ -70,6 +70,15 @@ overrides:
 
 pnpmfileChecksum: sha256-UzT6GX7l2osYNOj1jOCfX1DBf/3GsumJUczC4Vk4kuw=
 
+patchedDependencies:
+  '@midnight-ntwrk/compact-runtime@0.9.0': 81923a3ecf0dd679e5a35d9871f5a19512de29914adc6cbdbd0d0e249a6eb401
+  '@midnight-ntwrk/midnight-js-contracts@2.0.2': 634f8b6b43963f5701f77cffb58b80fe8458662b4aff36adb269d2226c559725
+  '@midnight-ntwrk/midnight-js-http-client-proof-provider@2.0.2': 85a1ffd7fc7ad93d07bec6764fc2e59b09612bc8b9e9733703ae08c1f985823b
+  '@midnight-ntwrk/midnight-js-indexer-public-data-provider@2.0.2': a0d6d6e9585247779707eb688c6d9038a7e591f7273e142d3f213633e917881f
+  '@midnight-ntwrk/midnight-js-network-id@2.0.2': 61111d1b40fdfaa90b85d534fc7d227a7e0ec16621b4e8470b1c271ce75f8c13
+  '@midnight-ntwrk/midnight-js-types@2.0.2': 1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274
+  '@midnight-ntwrk/midnight-js-utils@2.0.2': c8db96a21a903c333ce2bfc1c85b8d5198d6060aa4b3f589d84bf3648291def9
+
 importers:
 
   .:
@@ -321,22 +330,22 @@ importers:
     devDependencies:
       '@midnight-ntwrk/compact-runtime':
         specifier: 0.9.0
-        version: 0.9.0
+        version: 0.9.0(patch_hash=81923a3ecf0dd679e5a35d9871f5a19512de29914adc6cbdbd0d0e249a6eb401)
       '@midnight-ntwrk/ledger':
         specifier: 4.0.0
         version: 4.0.0
       '@midnight-ntwrk/midnight-js-contracts':
         specifier: 2.0.2
-        version: 2.0.2
+        version: 2.0.2(patch_hash=634f8b6b43963f5701f77cffb58b80fe8458662b4aff36adb269d2226c559725)
       '@midnight-ntwrk/midnight-js-network-id':
         specifier: 2.0.2
-        version: 2.0.2
+        version: 2.0.2(patch_hash=61111d1b40fdfaa90b85d534fc7d227a7e0ec16621b4e8470b1c271ce75f8c13)
       '@midnight-ntwrk/midnight-js-types':
         specifier: 2.0.2
-        version: 2.0.2
+        version: 2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)
       '@midnight-ntwrk/midnight-js-utils':
         specifier: 2.0.2
-        version: 2.0.2
+        version: 2.0.2(patch_hash=c8db96a21a903c333ce2bfc1c85b8d5198d6060aa4b3f589d84bf3648291def9)
       '@midnight-ntwrk/zswap':
         specifier: 4.0.0
         version: 4.0.0
@@ -8939,7 +8948,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@midnight-ntwrk/compact-runtime@0.9.0':
+  '@midnight-ntwrk/compact-runtime@0.9.0(patch_hash=81923a3ecf0dd679e5a35d9871f5a19512de29914adc6cbdbd0d0e249a6eb401)':
     dependencies:
       '@midnight-ntwrk/onchain-runtime': 0.3.0
       '@types/object-inspect': 1.13.0
@@ -8955,35 +8964,35 @@ snapshots:
 
   '@midnight-ntwrk/ledger@4.0.0': {}
 
-  '@midnight-ntwrk/midnight-js-contracts@2.0.2':
+  '@midnight-ntwrk/midnight-js-contracts@2.0.2(patch_hash=634f8b6b43963f5701f77cffb58b80fe8458662b4aff36adb269d2226c559725)':
     dependencies:
-      '@midnight-ntwrk/midnight-js-network-id': 2.0.2
-      '@midnight-ntwrk/midnight-js-types': 2.0.2
-      '@midnight-ntwrk/midnight-js-utils': 2.0.2
+      '@midnight-ntwrk/midnight-js-network-id': 2.0.2(patch_hash=61111d1b40fdfaa90b85d534fc7d227a7e0ec16621b4e8470b1c271ce75f8c13)
+      '@midnight-ntwrk/midnight-js-types': 2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)
+      '@midnight-ntwrk/midnight-js-utils': 2.0.2(patch_hash=c8db96a21a903c333ce2bfc1c85b8d5198d6060aa4b3f589d84bf3648291def9)
 
   '@midnight-ntwrk/midnight-js-fetch-zk-config-provider@2.1.0':
     dependencies:
-      '@midnight-ntwrk/midnight-js-types': 2.0.2
+      '@midnight-ntwrk/midnight-js-types': 2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)
       cross-fetch: 4.1.0
     transitivePeerDependencies:
       - encoding
 
-  '@midnight-ntwrk/midnight-js-http-client-proof-provider@2.0.2':
+  '@midnight-ntwrk/midnight-js-http-client-proof-provider@2.0.2(patch_hash=85a1ffd7fc7ad93d07bec6764fc2e59b09612bc8b9e9733703ae08c1f985823b)':
     dependencies:
       '@dao-xyz/borsh': 5.2.4
-      '@midnight-ntwrk/midnight-js-network-id': 2.0.2
-      '@midnight-ntwrk/midnight-js-types': 2.0.2
+      '@midnight-ntwrk/midnight-js-network-id': 2.0.2(patch_hash=61111d1b40fdfaa90b85d534fc7d227a7e0ec16621b4e8470b1c271ce75f8c13)
+      '@midnight-ntwrk/midnight-js-types': 2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)
       cross-fetch: 4.1.0
       fetch-retry: 6.0.0
       lodash: 4.18.1
     transitivePeerDependencies:
       - encoding
 
-  '@midnight-ntwrk/midnight-js-indexer-public-data-provider@2.0.2(@types/react@19.3.3)(bufferutil@4.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(utf-8-validate@6.0.6)':
+  '@midnight-ntwrk/midnight-js-indexer-public-data-provider@2.0.2(patch_hash=a0d6d6e9585247779707eb688c6d9038a7e591f7273e142d3f213633e917881f)(@types/react@19.3.3)(bufferutil@4.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(utf-8-validate@6.0.6)':
     dependencies:
       '@apollo/client': 3.14.1(@types/react@19.3.3)(graphql-ws@6.0.8(graphql@16.14.0)(ws@8.23.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)))(graphql@16.14.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@midnight-ntwrk/midnight-js-network-id': 2.0.2
-      '@midnight-ntwrk/midnight-js-types': 2.0.2
+      '@midnight-ntwrk/midnight-js-network-id': 2.0.2(patch_hash=61111d1b40fdfaa90b85d534fc7d227a7e0ec16621b4e8470b1c271ce75f8c13)
+      '@midnight-ntwrk/midnight-js-types': 2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)
       buffer: 6.0.3
       cross-fetch: 4.1.0
       graphql: 16.14.0
@@ -9005,7 +9014,7 @@ snapshots:
 
   '@midnight-ntwrk/midnight-js-level-private-state-provider@2.1.0':
     dependencies:
-      '@midnight-ntwrk/midnight-js-types': 2.0.2
+      '@midnight-ntwrk/midnight-js-types': 2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)
       abstract-level: 3.1.1
       buffer: 6.0.3
       fp-ts: 2.16.11
@@ -9014,17 +9023,17 @@ snapshots:
       lodash: 4.18.1
       superjson: 2.2.6
 
-  '@midnight-ntwrk/midnight-js-network-id@2.0.2': {}
+  '@midnight-ntwrk/midnight-js-network-id@2.0.2(patch_hash=61111d1b40fdfaa90b85d534fc7d227a7e0ec16621b4e8470b1c271ce75f8c13)': {}
 
   '@midnight-ntwrk/midnight-js-node-zk-config-provider@2.1.0':
     dependencies:
-      '@midnight-ntwrk/midnight-js-types': 2.0.2
+      '@midnight-ntwrk/midnight-js-types': 2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)
 
-  '@midnight-ntwrk/midnight-js-types@2.0.2':
+  '@midnight-ntwrk/midnight-js-types@2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)':
     dependencies:
       rxjs: 7.8.2
 
-  '@midnight-ntwrk/midnight-js-utils@2.0.2': {}
+  '@midnight-ntwrk/midnight-js-utils@2.0.2(patch_hash=c8db96a21a903c333ce2bfc1c85b8d5198d6060aa4b3f589d84bf3648291def9)': {}
 
   '@midnight-ntwrk/onchain-runtime@0.3.0': {}
 
@@ -9230,18 +9239,18 @@ snapshots:
 
   '@openzeppelin/adapter-midnight@6.0.2(@openzeppelin/ui-components@3.15.1(@babel/runtime@7.29.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-react@3.3.2(@babel/runtime@7.29.2)(@tanstack/react-query@5.96.2(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(typescript@5.9.3))(@openzeppelin/ui-types@3.7.0)(@openzeppelin/ui-utils@4.0.4)(@types/react@19.3.3)(bufferutil@4.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(utf-8-validate@6.0.6)':
     dependencies:
-      '@midnight-ntwrk/compact-runtime': 0.9.0
+      '@midnight-ntwrk/compact-runtime': 0.9.0(patch_hash=81923a3ecf0dd679e5a35d9871f5a19512de29914adc6cbdbd0d0e249a6eb401)
       '@midnight-ntwrk/dapp-connector-api': 3.0.0(rxjs@7.8.2)
       '@midnight-ntwrk/ledger': 4.0.0
-      '@midnight-ntwrk/midnight-js-contracts': 2.0.2
+      '@midnight-ntwrk/midnight-js-contracts': 2.0.2(patch_hash=634f8b6b43963f5701f77cffb58b80fe8458662b4aff36adb269d2226c559725)
       '@midnight-ntwrk/midnight-js-fetch-zk-config-provider': 2.1.0
-      '@midnight-ntwrk/midnight-js-http-client-proof-provider': 2.0.2
-      '@midnight-ntwrk/midnight-js-indexer-public-data-provider': 2.0.2(@types/react@19.3.3)(bufferutil@4.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(utf-8-validate@6.0.6)
+      '@midnight-ntwrk/midnight-js-http-client-proof-provider': 2.0.2(patch_hash=85a1ffd7fc7ad93d07bec6764fc2e59b09612bc8b9e9733703ae08c1f985823b)
+      '@midnight-ntwrk/midnight-js-indexer-public-data-provider': 2.0.2(patch_hash=a0d6d6e9585247779707eb688c6d9038a7e591f7273e142d3f213633e917881f)(@types/react@19.3.3)(bufferutil@4.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(utf-8-validate@6.0.6)
       '@midnight-ntwrk/midnight-js-level-private-state-provider': 2.1.0
-      '@midnight-ntwrk/midnight-js-network-id': 2.0.2
+      '@midnight-ntwrk/midnight-js-network-id': 2.0.2(patch_hash=61111d1b40fdfaa90b85d534fc7d227a7e0ec16621b4e8470b1c271ce75f8c13)
       '@midnight-ntwrk/midnight-js-node-zk-config-provider': 2.1.0
-      '@midnight-ntwrk/midnight-js-types': 2.0.2
-      '@midnight-ntwrk/midnight-js-utils': 2.0.2
+      '@midnight-ntwrk/midnight-js-types': 2.0.2(patch_hash=1e0e654d7206de84b3a83a3e123282af7890bbe7e8531cafc524829611d8e274)
+      '@midnight-ntwrk/midnight-js-utils': 2.0.2(patch_hash=c8db96a21a903c333ce2bfc1c85b8d5198d6060aa4b3f589d84bf3648291def9)
       '@midnight-ntwrk/wallet-sdk-address-format': 2.0.0(@midnight-ntwrk/zswap@4.0.0)
       '@midnight-ntwrk/zswap': 4.0.0
       '@openzeppelin/ui-components': 3.15.1(@babel/runtime@7.29.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(typescript@5.9.3)
