@@ -11,7 +11,7 @@ Patches are maintained in this root directory as the **single source of truth** 
 ### Development (Monorepo)
 
 - Patches stored in `patches/` (this directory)
-- Root `package.json` references these patches via `pnpm.patchedDependencies`
+- Root `pnpm-workspace.yaml` references these patches via `patchedDependencies` (pnpm 11 no longer reads `pnpm.patchedDependencies` in `package.json`)
 - pnpm applies patches when dependencies are installed
 
 ### Production (Published Adapters)
@@ -57,7 +57,7 @@ Patches are maintained in this root directory as the **single source of truth** 
 ### Removing a Patch
 
 1. Delete the patch file from `patches/`
-2. Remove from root `package.json` `pnpm.patchedDependencies`
+2. Remove from `patchedDependencies` in root `pnpm-workspace.yaml`
 3. Remove mapping from `scripts/sync-patches-to-adapters.js`
 4. Run `pnpm sync-patches` to clean up adapters
 
@@ -114,7 +114,7 @@ This will not take effect. You should configure "pnpm.patchedDependencies" at th
 
 **This warning is expected and safe to ignore.** Here's why:
 
-- During monorepo development, patches are applied from the root `package.json` (working correctly)
+- During monorepo development, patches are applied from the root `pnpm-workspace.yaml` (working correctly)
 - The `patchedDependencies` field in adapter packages is **only** needed when published to npm
 - pnpm shows this warning to inform you the field is ignored during development
 - End users who install the published adapter from npm will have patches applied correctly
