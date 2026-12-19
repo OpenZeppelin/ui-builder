@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { UiKitName } from '@openzeppelin/ui-types';
 
 import { ALL_ECOSYSTEMS } from '../core/ecosystemManager';
+import { getWebOrigin } from '../utils/getWebOrigin';
 import { describeIssue, importErrorMap } from './importIssueMessages';
 import type { ContractUIRecord } from './types';
 
@@ -33,7 +34,25 @@ export class ContractUIImportError extends Error {
 }
 
 /** A validated record, ready to receive a new id and be stored. */
-export type ImportedContractUI = Omit<ContractUIRecord, 'id'>;
+export type ImportedContractUI = Omit<ContractUIRecord, 'id'> & {
+  formConfig: { executionConfig?: ContractUIRecord['executionConfig'] };
+};
+
+export type ConfirmRelayerOrigins = (origins: string[]) => Promise<boolean>;
+
+export function getRelayerOrigins(records: ImportedContractUI[]): string[] {
+  const origins = new Set<string>();
+  for (const record of records) {
+    // An export can specify different relayers on the record and the form.
+    for (const config of [record.executionConfig, record.formConfig.executionConfig]) {
+      if (config?.method === 'relayer' && config.serviceUrl) {
+        const origin = getWebOrigin(config.serviceUrl);
+        if (origin) origins.add(origin);
+      }
+    }
+  }
+  return [...origins];
+}
 
 /**
  * Size caps. They only bound what a file can make the builder store; every value the
@@ -84,15 +103,6 @@ const UI_KIT_NAME_SET: Record<UiKitName, true> = {
 };
 const UI_KIT_NAMES = Object.keys(UI_KIT_NAME_SET) as [UiKitName, ...UiKitName[]];
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const { protocol } = new URL(value);
-    return protocol === 'https:' || protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
-
 /**
  * A URL setting as the builder saves it: empty, a web URL, or a partly typed draft.
  * Anything that is not an http(s) URL is imported as empty, so the user enters it again.
@@ -100,7 +110,7 @@ function isHttpUrl(value: string): boolean {
 const webUrlOrEmpty = z
   .string()
   .max(LIMITS.url)
-  .transform((value) => (isHttpUrl(value) ? value : ''));
+  .transform((value) => (getWebOrigin(value) ? value : ''));
 
 /** A date as JSON holds it. `null` is how an invalid Date serializes. */
 const dateLike = z
@@ -161,7 +171,9 @@ const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
 const kitConfig = boundedRecord(jsonValue, LIMITS.settings).transform((config) =>
   Object.fromEntries(
     Object.entries(config).map(([key, value]) =>
-      /url$/i.test(key) && typeof value === 'string' && !isHttpUrl(value) ? [key, ''] : [key, value]
+      /url$/i.test(key) && typeof value === 'string' && !getWebOrigin(value)
+        ? [key, '']
+        : [key, value]
     )
   )
 );
@@ -356,7 +368,7 @@ function toImportedRecord(record: ValidatedRecord): ImportedContractUI {
     ...rest,
     // The schemas above check the fields the builder reads; the remaining nested
     // settings are plain JSON, so these narrowings to the stored types are safe.
-    formConfig: rest.formConfig as unknown as ContractUIRecord['formConfig'],
+    formConfig: rest.formConfig as unknown as ImportedContractUI['formConfig'],
     executionConfig: rest.executionConfig as ContractUIRecord['executionConfig'],
     uiKitConfig: rest.uiKitConfig as ContractUIRecord['uiKitConfig'],
     metadata: {

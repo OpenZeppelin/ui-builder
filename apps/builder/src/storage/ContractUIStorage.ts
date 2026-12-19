@@ -2,7 +2,12 @@ import { EntityStorage } from '@openzeppelin/ui-storage';
 import type { ContractDefinitionMetadata } from '@openzeppelin/ui-types';
 import { generateId, logger } from '@openzeppelin/ui-utils';
 
-import { ContractUIImportError, parseContractUIExport } from './contractUIImport';
+import {
+  ContractUIImportError,
+  getRelayerOrigins,
+  parseContractUIExport,
+  type ConfirmRelayerOrigins,
+} from './contractUIImport';
 import { db } from './database';
 import type { ContractUIExportData, ContractUIRecord } from './types';
 
@@ -81,7 +86,7 @@ export class ContractUIStorage extends EntityStorage<ContractUIRecord> {
    *
    * @throws ContractUIImportError with a user-facing message when the file is invalid.
    */
-  async import(jsonData: string): Promise<string[]> {
+  async import(jsonData: string, confirmRelayers?: ConfirmRelayerOrigins): Promise<string[]> {
     try {
       const meaningfulConfigurations = parseContractUIExport(jsonData).filter(
         (config) => !this.isEmptyRecord(config)
@@ -89,6 +94,14 @@ export class ContractUIStorage extends EntityStorage<ContractUIRecord> {
 
       if (meaningfulConfigurations.length === 0) {
         throw new ContractUIImportError('No configurations with content were found to import.');
+      }
+
+      const origins = getRelayerOrigins(meaningfulConfigurations);
+      if (origins.length > 0) {
+        if (!confirmRelayers) {
+          throw new ContractUIImportError('Confirm the relayer services before importing.');
+        }
+        if (!(await confirmRelayers(origins))) return [];
       }
 
       // Imported records get new ids; their original timestamps are preserved.

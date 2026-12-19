@@ -26,6 +26,78 @@ describe('ContractUIStorage.import', () => {
     vi.restoreAllMocks();
   });
 
+  it.each(['record', 'form'])('blocks an unconfirmed relayer on the %s', async (location) => {
+    const { storage, bulkAdd } = createStorageWithSpy();
+    const record = createExportedEvmRecord();
+    const executionConfig = {
+      method: 'relayer',
+      serviceUrl: 'https://relayer.example.org/api',
+      relayer: { relayerId: 'saved' },
+    };
+    const imported =
+      location === 'record'
+        ? { ...record, executionConfig }
+        : { ...record, formConfig: { ...record.formConfig, executionConfig } };
+
+    await expect(storage.import(toExportFile(imported))).rejects.toThrow(/confirm/i);
+    expect(bulkAdd).not.toHaveBeenCalled();
+  });
+
+  it('reviews distinct origins once before storing any records', async () => {
+    const { storage, bulkAdd } = createStorageWithSpy();
+    const relayer = (serviceUrl: string) => ({ method: 'relayer', serviceUrl });
+    const record = createExportedEvmRecord();
+    const json = toExportFile(
+      record,
+      createExportedEvmRecord({
+        executionConfig: relayer('https://trusted.example@OTHER.example:8443/api?token=private'),
+        formConfig: {
+          ...record.formConfig,
+          executionConfig: relayer('http://localhost:8080/path'),
+        },
+        metadata: { confirmed: true },
+      }),
+      createExportedEvmRecord({ executionConfig: relayer('https://other.example:8443/other') })
+    );
+    const confirm = vi.fn(async () => {
+      expect(bulkAdd).not.toHaveBeenCalled();
+      return true;
+    });
+
+    await expect(storage.import(json, confirm)).resolves.toHaveLength(3);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith([
+      'https://other.example:8443',
+      'http://localhost:8080',
+    ]);
+    expect(bulkAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the entire batch when the user declines a relayer', async () => {
+    const { storage, bulkAdd } = createStorageWithSpy();
+    const json = toExportFile(
+      createExportedEvmRecord(),
+      createExportedEvmRecord({
+        executionConfig: { method: 'relayer', serviceUrl: 'https://relayer.example' },
+      })
+    );
+    await expect(storage.import(json, async () => false)).resolves.toEqual([]);
+    expect(bulkAdd).not.toHaveBeenCalled();
+  });
+
+  it('skips confirmation for empty or discarded relayer URLs', async () => {
+    const { storage } = createStorageWithSpy();
+    const confirm = vi.fn();
+    const json = toExportFile(
+      ...['', 'invalid'].map((serviceUrl) =>
+        createExportedEvmRecord({
+          executionConfig: { method: 'relayer', serviceUrl },
+        })
+      )
+    );
+    await expect(storage.import(json, confirm)).resolves.toHaveLength(2);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it('stores valid configurations under new ids', async () => {
     const { storage, bulkAdd } = createStorageWithSpy();
 

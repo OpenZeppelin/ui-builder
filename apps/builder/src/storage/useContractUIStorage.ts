@@ -1,9 +1,10 @@
 import type { Table } from 'dexie';
 import { toast } from 'sonner';
 
-import { createRepositoryHook } from '@openzeppelin/ui-storage';
+import { createJsonFileIO, createRepositoryHook } from '@openzeppelin/ui-storage';
 import type { ContractDefinitionMetadata } from '@openzeppelin/ui-types';
 
+import type { ConfirmRelayerOrigins } from './contractUIImport';
 import { contractUIStorage } from './ContractUIStorage';
 import { db } from './database';
 import type { ContractUIRecord } from './types';
@@ -22,7 +23,7 @@ export interface UseContractUIStorageReturn {
   deleteAllContractUIs: () => Promise<void>;
   duplicateContractUI: (id: string) => Promise<string>;
   exportContractUIs: (ids?: string[]) => Promise<void>;
-  importContractUIs: (file: File) => Promise<string[]>;
+  importContractUIs: (file: File, confirmRelayers?: ConfirmRelayerOrigins) => Promise<string[]>;
   updateContractDefinition: (
     id: string,
     contractDefinition: string,
@@ -48,22 +49,30 @@ const toastOnError = (title: string, error: unknown) => {
   toast.error(title, { description: error instanceof Error ? error.message : 'Unknown error' });
 };
 
+function fileIO(confirmRelayers?: ConfirmRelayerOrigins) {
+  return createJsonFileIO(
+    {
+      exportJson: (ids?: string[]) => contractUIStorage.export(ids),
+      importJson: (json: string) => contractUIStorage.import(json, confirmRelayers),
+    },
+    {
+      onError: toastOnError,
+      filePrefix: 'contract-uis',
+      shouldExport: (parsed: unknown) => {
+        // Only export if there are configurations
+        const data = parsed as { configurations?: unknown[] };
+        return (data?.configurations?.length ?? 0) > 0;
+      },
+    }
+  );
+}
+
 const useBase = createRepositoryHook<ContractUIRecord, typeof contractUIStorage>({
   db,
   tableName: 'contractUIs',
   query: (table: Table<ContractUIRecord, string>) => table.orderBy('updatedAt').reverse().toArray(),
   repo: contractUIStorage,
   onError: toastOnError,
-  fileIO: {
-    exportJson: (ids?: string[]) => contractUIStorage.export(ids),
-    importJson: (json: string) => contractUIStorage.import(json),
-    filePrefix: 'contract-uis',
-    shouldExport: (parsed: unknown) => {
-      // Only export if there are configurations
-      const data = parsed as { configurations?: unknown[] };
-      return (data?.configurations?.length ?? 0) > 0;
-    },
-  },
   expose: (repo) => ({
     duplicateContractUI: (id: string) => repo.duplicate(id),
     updateContractDefinition: repo.updateDefinition.bind(repo),
@@ -81,8 +90,6 @@ export function useContractUIStorage(): UseContractUIStorageReturn {
     update: UseContractUIStorageReturn['updateContractUI'];
     remove: UseContractUIStorageReturn['deleteContractUI'];
     clear: UseContractUIStorageReturn['deleteAllContractUIs'];
-    exportAsFile: UseContractUIStorageReturn['exportContractUIs'];
-    importFromFile: UseContractUIStorageReturn['importContractUIs'];
     duplicateContractUI: UseContractUIStorageReturn['duplicateContractUI'];
     updateContractDefinition: UseContractUIStorageReturn['updateContractDefinition'];
     getRecordsNeedingDefinitionRefresh: UseContractUIStorageReturn['getRecordsNeedingDefinitionRefresh'];
@@ -98,8 +105,8 @@ export function useContractUIStorage(): UseContractUIStorageReturn {
     deleteContractUI: base.remove,
     deleteAllContractUIs: base.clear,
     duplicateContractUI: base.duplicateContractUI,
-    exportContractUIs: base.exportAsFile,
-    importContractUIs: base.importFromFile,
+    exportContractUIs: fileIO().exportAsFile,
+    importContractUIs: (file, confirmRelayers) => fileIO(confirmRelayers).importFromFile(file),
     updateContractDefinition: base.updateContractDefinition,
     getRecordsNeedingDefinitionRefresh: base.getRecordsNeedingDefinitionRefresh,
     compareStoredDefinition: base.compareStoredDefinition,
