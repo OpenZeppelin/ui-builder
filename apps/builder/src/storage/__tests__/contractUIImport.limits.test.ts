@@ -138,3 +138,38 @@ describe('parseContractUIExport collection sizes', () => {
     expect(importMessage(record)).toBe('imported');
   });
 });
+
+describe('parseContractUIExport text limits', () => {
+  describe.each(['contractAddress', 'title', 'functionId'])('%s', (key) => {
+    const oversized = { [key]: 'x'.repeat(2_001) };
+    const problem = 'String must contain at most 2000 character(s)';
+
+    it('rejects oversized values on the record', () => {
+      expect(importMessage({ ...base, ...oversized })).toContain(`: ${key}: ${problem}`);
+    });
+
+    it('rejects oversized values on the form', () => {
+      expect(importMessage({ ...base, formConfig: { ...form, ...oversized } })).toContain(
+        `formConfig.${key}: ${problem}`
+      );
+    });
+  });
+
+  it('accepts values at the limit and longer descriptions', () => {
+    const value = 'x'.repeat(2_000);
+    const values = { contractAddress: value, title: value, functionId: value };
+    const formConfig = { ...form, ...values, description: 'x'.repeat(100_000) };
+    expect(importMessage({ ...base, ...values, formConfig })).toBe('imported');
+  });
+
+  it('shortens deep paths while keeping the failing field and reason', () => {
+    let theme: unknown = { color: TOO_LONG };
+    for (let i = 0; i < 40; i++) theme = { nested: theme };
+
+    const message = importMessage({ ...base, formConfig: { ...form, theme } });
+    expect(message).toContain('formConfig.theme.');
+    expect(message).toContain('…');
+    expect(message).toContain('.color: String must contain at most 100000 character(s)');
+    expect(message.length).toBeLessThan(300);
+  });
+});

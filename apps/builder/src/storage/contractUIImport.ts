@@ -37,14 +37,14 @@ export type ImportedContractUI = Omit<ContractUIRecord, 'id'>;
 
 /**
  * Size caps. They only bound what a file can make the builder store; every value the
- * builder itself saves stays well below them. Free text the user types (titles, labels,
- * descriptions, addresses) gets the generous `text` cap.
+ * builder itself saves stays well below them. Labels and descriptions get the generous `text` cap.
  */
 const LIMITS = {
   configurations: 1_000,
   fields: 500,
   // Values the builder picks from fixed lists (network ids, field types, relayer ids).
   id: 200,
+  shortText: 2_000,
   text: 100_000,
   url: 2_048,
   // Free-form values nested in form settings (default values, options, metadata).
@@ -68,9 +68,8 @@ const text = (max: number = LIMITS.text) => z.string().max(max);
 const identifier = z.string().min(1).max(LIMITS.id).regex(IDENTIFIER_PATTERN);
 const networkId = z.string().max(LIMITS.id).regex(IDENTIFIER_PATTERN);
 
-// Addresses are stored as typed: the builder autosaves while the user types, and
-// generated code only ever uses them as data.
-const contractAddress = text();
+// Autosaved drafts can contain empty or partially typed addresses and function IDs.
+const shortText = text(LIMITS.shortText);
 const eoaAddress = z.string().trim().max(LIMITS.text, 'EOA address is too long');
 
 // Adding a kit to `UiKitName` without listing it here fails the type check.
@@ -225,9 +224,9 @@ const formConfigSchema = withMaxKeys(
   z
     .object({
       id: text().optional(),
-      functionId: text(),
-      contractAddress,
-      title: text().optional(),
+      functionId: shortText,
+      contractAddress: shortText,
+      title: shortText.optional(),
       description: text().optional(),
       fields: z.array(formFieldSchema).max(LIMITS.fields),
       executionConfig: executionConfigSchema.optional(),
@@ -249,7 +248,7 @@ const contractDefinitionMetadataSchema = z.object({
 });
 
 const recordSchema = z.object({
-  title: text(),
+  title: shortText,
   ecosystem: z
     .string()
     .refine(
@@ -258,8 +257,8 @@ const recordSchema = z.object({
       'Unknown ecosystem'
     ),
   networkId,
-  contractAddress,
-  functionId: text(),
+  contractAddress: shortText,
+  functionId: shortText,
   formConfig: formConfigSchema,
   executionConfig: executionConfigSchema.optional(),
   uiKitConfig: uiKitConfigSchema.optional(),

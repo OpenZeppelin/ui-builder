@@ -33,6 +33,8 @@ export const importErrorMap: z.core.$ZodErrorMap = (issue) => {
   }
 };
 
+const MAX_PATH_LENGTH = 120;
+
 /**
  * Describes a problem as "path: message".
  *
@@ -43,7 +45,13 @@ export const importErrorMap: z.core.$ZodErrorMap = (issue) => {
 export function describeIssue(issue: z.core.$ZodIssue | undefined): string {
   if (!issue) return 'unknown problem';
   const { path, message } = innermostIssue(issue, []);
-  return path.length > 0 ? `${path.map(String).join('.')}: ${message}` : message;
+  if (!path.length) return message;
+
+  const fullPath = path.map(String).join('.');
+  if (fullPath.length <= MAX_PATH_LENGTH) return `${fullPath}: ${message}`;
+
+  const half = MAX_PATH_LENGTH / 2;
+  return `${fullPath.slice(0, half - 1)}…${fullPath.slice(-half)}: ${message}`;
 }
 
 function innermostIssue(
