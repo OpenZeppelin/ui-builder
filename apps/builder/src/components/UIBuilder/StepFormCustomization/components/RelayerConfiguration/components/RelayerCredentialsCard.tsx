@@ -14,6 +14,8 @@ import {
   UrlField,
 } from '@openzeppelin/ui-components';
 
+import { getWebOrigin } from '@/utils/getWebOrigin';
+
 import type { ExecutionMethodFormData } from '../../../types';
 
 interface RelayerFormData {
@@ -47,6 +49,8 @@ export function RelayerCredentialsCard({
   onFetchRelayers,
   onEdit,
 }: RelayerCredentialsCardProps): React.ReactElement {
+  const origin = getWebOrigin(relayerServiceUrl);
+
   return (
     <Card className={!isActive && isComplete ? 'opacity-60' : ''}>
       <CardHeader className="pb-1 pt-2 px-3">
@@ -87,6 +91,14 @@ export function RelayerCredentialsCard({
           </div>
 
           <div className="w-full">
+            {origin && (
+              <p className="mb-2 text-sm">
+                Your API key will be sent to{' '}
+                <strong className="break-all" dir="ltr">
+                  {origin}
+                </strong>
+              </p>
+            )}
             <PasswordField
               id="relayer-api-key"
               label="API Key"

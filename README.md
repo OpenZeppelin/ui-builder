@@ -123,7 +123,10 @@ integration for consuming apps is provided by `@openzeppelin/adapters-vite`.
 - Modern React components for building transaction forms
 - Customizable UI with Tailwind CSS and shadcn/ui
 - **Local Storage & History**: Complete auto-save system with IndexedDB-based persistence for contract UI configurations
-- **Import/Export**: Save and share configurations as JSON files with built-in validation
+- **Import/Export**: Save and share configurations as JSON files with built-in validation.
+  If a file specifies relayer services, the builder asks you to confirm their addresses before
+  saving any configurations. Check each address carefully. When you use a relayer, its service
+  receives your API key.
 - **Multi-tab Synchronization**: Real-time synchronization of saved configurations across browser tabs
 - Handles wallet connection state consistently in both builder app and exported forms
 - Configure transaction execution methods (EOA, Relayer, Multisig) via a powerful Execution Strategy pattern

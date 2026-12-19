@@ -24,6 +24,10 @@ export default function ContractUIImportDialog({ open, onOpenChange }: ImportDia
   const { importContractUIs } = useContractUIStorage();
   const [isImporting, setIsImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [review, setReview] = useState<{
+    origins: string[];
+    resolve: (confirmed: boolean) => void;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -47,7 +51,10 @@ export default function ContractUIImportDialog({ open, onOpenChange }: ImportDia
     setIsImporting(true);
 
     try {
-      await importContractUIs(file);
+      await importContractUIs(
+        file,
+        (origins) => new Promise<boolean>((resolve) => setReview({ origins, resolve }))
+      );
       onOpenChange(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to import configurations');
@@ -55,6 +62,40 @@ export default function ContractUIImportDialog({ open, onOpenChange }: ImportDia
       setIsImporting(false);
     }
   };
+
+  if (review) {
+    const finishReview = (confirmed: boolean) => {
+      setReview(null);
+      review.resolve(confirmed);
+    };
+
+    return (
+      <Dialog open={open} onOpenChange={() => finishReview(false)}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Confirm relayer services</DialogTitle>
+            <DialogDescription>
+              When you use a relayer, the builder sends your API key to its service. Only import
+              this file if you trust every address below.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="max-h-[40vh] space-y-2 overflow-y-auto rounded-lg bg-muted p-3 text-sm">
+            {review.origins.map((origin) => (
+              <li key={origin} className="break-all font-mono" dir="ltr">
+                {origin}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => finishReview(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => finishReview(true)}>Trust and import</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   const handleClose = () => {
     if (!isImporting) {
